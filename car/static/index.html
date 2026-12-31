@@ -2,133 +2,330 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>RCTopia</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RCTopia garage</title>
+<meta name="claude:search" content="RCTopia garage: pick a real 1:10-scale RC car, watch its live camera in a large video window, and drive it with a keyboard, game controller or phone touch pads. Dark night-field look with an orange live badge, a car list, a session timer, delay readout and steering and throttle meters. Remote-control racing, telepresence driving.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b0d10; --fg:#f2f4f7; --mut:#9aa3ae; --acc:#3ddc84; --bad:#ff5d5d; --panel:rgba(12,14,18,.72); }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; touch-action:none; }
-  #video { position:fixed; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
-  #novideo { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:var(--mut); text-align:center; padding:24px; }
-  .bar { position:fixed; top:0; left:0; right:0; display:flex; gap:10px; align-items:center; padding:10px 14px; padding-top:max(10px,env(safe-area-inset-top)); background:linear-gradient(var(--panel),transparent); }
-  .brand { font-weight:700; letter-spacing:.3px; }
-  .pill { padding:3px 10px; border-radius:99px; background:var(--panel); font-size:13px; white-space:nowrap; }
-  .pill.ok { color:var(--acc); } .pill.bad { color:var(--bad); }
-  .grow { flex:1; }
-  button { font:inherit; border:0; border-radius:10px; padding:9px 16px; cursor:pointer; background:var(--acc); color:#04170b; font-weight:600; }
-  button.ghost { background:var(--panel); color:var(--fg); }
-  #panel { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(360px,92vw); background:var(--panel); backdrop-filter:blur(8px); border-radius:16px; padding:20px; }
-  #panel h1 { font-size:20px; margin:0 0 6px; } #panel p { margin:0 0 14px; color:var(--mut); }
-  #panel input { width:100%; font:inherit; padding:10px 12px; border-radius:10px; border:1px solid #2a3038; background:#11151a; color:var(--fg); margin-bottom:10px; }
-  #panel button { width:100%; }
-  #msg { min-height:20px; color:var(--bad); margin-top:8px; font-size:14px; }
-  .hide { display:none !important; }
-  .pad { position:fixed; bottom:max(18px,env(safe-area-inset-bottom)); width:150px; height:150px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.18); }
-  #padT { left:18px; } #padS { right:18px; }
-  .knob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%; background:rgba(255,255,255,.55); pointer-events:none; }
-  .lbl { position:absolute; bottom:-22px; width:100%; text-align:center; font-size:12px; color:var(--mut); }
-  #help { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); font-size:12px; color:var(--mut); background:var(--panel); padding:4px 10px; border-radius:8px; white-space:nowrap; }
-  @media (hover:hover) and (pointer:fine) { .pad { display:none; } }
-  @media (hover:none) { #help { display:none; } }
+:root{color-scheme:dark;--bg:#0c120e;--panel:#141c17;--line:#243029;--ink:#eef3ef;--mut:#93a39a;--acc:#ff7a1a;--ok:#5fd38d;--bad:#ff6363;--dirt:#c9a46a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+h1,h2,.brand{font-family:Outfit,Inter,system-ui,sans-serif}
+button,input{font:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:0 18px;cursor:pointer;font-weight:600;background:var(--acc);color:#1d0d00}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,.car:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+header{display:flex;align-items:center;gap:14px;padding:12px max(16px,env(safe-area-inset-left));padding-top:max(12px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:22px;letter-spacing:.2px}
+.brand b{color:var(--acc)}
+header .sub{color:var(--mut);font-size:14px}
+header .grow{flex:1}
+.wrap{max-width:1400px;margin:0 auto;padding:16px;display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px}
+aside h2,.card h2{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--mut)}
+#cars{display:grid;gap:8px}
+.car{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);font-weight:500;min-height:56px}
+.car.sel{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.car .dot{width:10px;height:10px;border-radius:50%;background:var(--mut)}
+.car .dot.free{background:var(--ok)}.car .dot.busy,.car .dot.mine{background:var(--acc)}.car .dot.off{background:#4a554e}
+.car small{color:var(--mut);font-size:13px;font-weight:400}
+.car .nm{display:flex;flex-direction:column;line-height:1.25}
+.note{color:var(--mut);font-size:13px;margin:12px 2px 0}
+main{display:grid;gap:16px;align-content:start}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.screen video,.screen canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.screen .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mut)}
+.hud{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:12px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+.tag{padding:4px 10px;border-radius:99px;background:rgba(10,14,12,.7);font-size:13px;font-weight:500;white-space:nowrap}
+.tag.live{background:var(--acc);color:#1d0d00;font-weight:700}
+.tag.drive{color:var(--ok)}
+.hud .grow{flex:1}
+#fsBtn{min-height:34px;padding:0 12px;font-size:13px;background:rgba(10,14,12,.7);color:var(--ink)}
+.pad{position:absolute;bottom:16px;width:min(26%,150px);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.22);touch-action:none;display:none}
+.pad .knob{position:absolute;left:50%;top:50%;width:40%;height:40%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.6);pointer-events:none}
+.pad span{position:absolute;bottom:-20px;width:100%;text-align:center;font-size:12px;color:#d8e0db;text-shadow:0 1px 2px #000}
+#padT{left:16px}#padS{right:16px}
+.touch.driving .pad{display:block}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+#carTitle{font-size:28px;line-height:1.05;margin:0 0 4px;color:var(--ink)}
+#carLine{color:var(--mut);margin:0 0 14px}
+.join{display:flex;gap:10px;flex-wrap:wrap}
+.join input{flex:1 1 160px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#0e1511;color:var(--ink);font-size:16px}
+#msg{min-height:22px;margin:10px 0 0;color:var(--bad);font-size:14px}
+.timer{font:700 40px/1 Outfit,Inter,sans-serif;color:var(--ok)}
+.meters{display:grid;gap:12px}
+.meter label{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-bottom:6px}
+.bar{position:relative;height:12px;border-radius:99px;background:#0e1511;border:1px solid var(--line);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:50%;background:var(--acc);border-radius:99px}
+.bar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--line)}
+.inputs{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.chip.on{border-color:var(--ok);color:var(--ok)}
+.keys{font-size:14px;color:var(--mut);margin:12px 0 0}
+kbd{font:600 12px Inter,sans-serif;padding:2px 6px;border-radius:6px;border:1px solid var(--line);color:var(--ink)}
+.hide{display:none!important}
+.screen:fullscreen{border-radius:0;border:0;aspect-ratio:auto}
+@media(max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}
+  aside h2,.note{display:none}
+  #cars{display:flex;overflow-x:auto;gap:8px;scroll-snap-type:x mandatory;padding-bottom:2px}
+  .car{flex:0 0 auto;width:auto;min-width:170px;scroll-snap-align:start}
+  .row{grid-template-columns:minmax(0,1fr)}
+  .screen{border-radius:14px}
+  #carTitle{font-size:24px}
+}
+@media(max-width:900px) and (orientation:landscape) and (pointer:coarse){
+  header,aside,.row{display:none}
+  .wrap{padding:0;max-width:none}
+  .screen{border-radius:0;border:0;height:100vh;aspect-ratio:auto}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="novideo">Connecting to the camera…</div>
-<video id="video" autoplay muted playsinline></video>
-
-<div class="bar">
-  <span class="brand">RCTopia</span>
-  <span class="pill" id="carName">…</span>
-  <span class="pill" id="state">Watching</span>
+<header>
+  <span class="brand">RC<b>Topia</b></span>
+  <span class="sub">Drive real RC cars from anywhere</span>
   <span class="grow"></span>
-  <span class="pill" id="ping" title="Time for a command to reach the car and come back">— ms</span>
-  <button class="ghost hide" id="stopBtn">End session</button>
-</div>
+  <button class="ghost hide" id="demoBtn">Try the demo cars</button>
+</header>
 
-<div id="panel">
-  <h1>Drive a real RC car</h1>
-  <p id="panelText">Enter your access code to take the wheel.</p>
-  <input id="code" placeholder="Access code" autocomplete="off" autocapitalize="off">
-  <button id="driveBtn">Start driving</button>
-  <div id="msg"></div>
-</div>
+<div class="wrap">
+  <aside>
+    <h2>Garage</h2>
+    <div id="cars"></div>
+    <p class="note" id="garageNote">Pick a car to watch its camera. Free cars can be driven with an access code.</p>
+  </aside>
 
-<div class="pad hide" id="padT"><div class="knob"></div><div class="lbl">Throttle</div></div>
-<div class="pad hide" id="padS"><div class="knob"></div><div class="lbl">Steering</div></div>
-<div id="help" class="hide">W / ↑ forward · S / ↓ reverse · A D / ← → steer · Space brake · a game controller works too</div>
+  <main>
+    <div class="screen" id="screen">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="sim" class="hide" width="1280" height="720"></canvas>
+      <div class="wait" id="wait">Pick a car from the garage.</div>
+      <div class="hud">
+        <span class="tag live hide" id="liveTag">LIVE</span>
+        <span class="tag" id="hudCar">No car</span>
+        <span class="tag drive hide" id="hudDrive"></span>
+        <span class="grow"></span>
+        <span class="tag" id="hudPing" title="Time for a command to reach the car and come back">— ms</span>
+        <button id="fsBtn" type="button">Full screen</button>
+      </div>
+      <div class="pad" id="padT"><div class="knob"></div><span>Throttle</span></div>
+      <div class="pad" id="padS"><div class="knob"></div><span>Steering</span></div>
+    </div>
+
+    <div class="row">
+      <section class="card">
+        <h1 id="carTitle">Choose a car</h1>
+        <p id="carLine">Each car has a live camera. Watch for free, or enter your access code to take the wheel.</p>
+        <div id="joinBox" class="join">
+          <input id="code" placeholder="Access code" autocomplete="off" autocapitalize="off" aria-label="Access code">
+          <button id="driveBtn" type="button" disabled>Start driving</button>
+        </div>
+        <div id="driveBox" class="hide">
+          <div class="timer" id="timer">5:00</div>
+          <p class="keys">Time left in your session</p>
+          <button class="ghost" id="stopBtn" type="button">End session</button>
+        </div>
+        <p id="msg"></p>
+      </section>
+
+      <section class="card">
+        <h2>Controls</h2>
+        <div class="meters">
+          <div class="meter"><label><span>Steering</span><span id="sVal">Center</span></label><div class="bar"><i id="sBar"></i></div></div>
+          <div class="meter"><label><span>Throttle</span><span id="tVal">Stopped</span></label><div class="bar"><i id="tBar"></i></div></div>
+        </div>
+        <div class="inputs">
+          <span class="chip" id="chipKeys">Keyboard</span>
+          <span class="chip" id="chipPad">Game controller</span>
+          <span class="chip" id="chipTouch">Touch pads</span>
+        </div>
+        <p class="keys"><kbd>W</kbd>/<kbd>↑</kbd> forward · <kbd>S</kbd>/<kbd>↓</kbd> reverse · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> brake. On a controller: right trigger to go, left trigger to reverse, left stick to steer. On a phone, use the pads on the video.</p>
+      </section>
+    </div>
+  </main>
+</div>
 
 <script>
+{
 const $ = id => document.getElementById(id);
-let ws, cfg = {}, driving = false, keys = {}, touch = { t: 0, s: 0 }, sendTimer = null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const touchDevice = matchMedia('(pointer:coarse)').matches;
+if (touchDevice) $('screen').classList.add('touch');
 
-// ---------- video (WebRTC, WHEP) ----------
-async function startVideo() {
-  const url = cfg.video_url || `${location.protocol}//${location.hostname}:8889/car/whep`;
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
-  pc.addTransceiver('video', { direction: 'recvonly' });
-  pc.ontrack = e => { $('video').srcObject = e.streams[0]; $('novideo').classList.add('hide'); };
-  pc.onconnectionstatechange = () => {
-    if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
-      pc.close(); $('novideo').classList.remove('hide'); $('novideo').textContent = 'Camera connection lost. Reconnecting…';
-      setTimeout(startVideo, 2000);
+let cars = [], sel = -1, demo = false, ws = null, pc = null, driving = false, sendTimer = null, pingTimer = null;
+let keys = {}, touch = { t: 0, s: 0 }, input = { t: 0, s: 0 };
+
+// ---------- car list ----------
+const base = c => c.url ? c.url.replace(/\/$/, '') : '';
+const DEMO = [
+  { name: 'Trail Runner', demo: true, state: 'free', where: 'North field' },
+  { name: 'Dune Buggy', demo: true, state: 'busy', where: 'Sand pit', left: 214 },
+  { name: 'Night Crawler', demo: true, state: 'off', where: 'Rock garden' },
+];
+
+function stateText(c) {
+  if (c.state === 'free') return 'Free to drive';
+  if (c.state === 'mine') return 'You are driving';
+  if (c.state === 'busy') return 'Someone is driving';
+  if (c.state === 'off') return 'Offline';
+  return 'Checking…';
+}
+function drawCars() {
+  $('cars').innerHTML = cars.map((c, i) =>
+    `<button class="car${i === sel ? ' sel' : ''}" data-i="${i}" type="button"><span class="dot ${c.state || ''}"></span>
+     <span class="nm">${esc(c.name)}<small>${esc(stateText(c))}</small></span><small>${c.where ? esc(c.where) : ''}</small></button>`).join('');
+  $('cars').querySelectorAll('.car').forEach(b => b.onclick = () => select(+b.dataset.i));
+}
+
+async function refreshStatus() {
+  if (demo) return;
+  await Promise.all(cars.map(async c => {
+    try {
+      const r = await fetch(base(c) + '/status', { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+      const j = await r.json();
+      if (c.state === 'mine' && cars[sel] === c && driving) return;
+      c.state = j.busy ? 'busy' : 'free'; if (j.car) c.name = c.name || j.car;
+    } catch (e) { c.state = 'off'; }
+  }));
+  drawCars();
+  if (cars.length && cars.every(c => c.state === 'off')) $('demoBtn').classList.remove('hide');
+}
+
+async function loadCars() {
+  if (location.hash === '#demo' || document.documentElement.dataset.demo === '1') return startDemo();
+  try { const r = await fetch('cars.json', { cache: 'no-store' }); if (!r.ok) throw 0; cars = await r.json(); }
+  catch (e) { cars = [{ name: '', url: '' }]; }       // no list: this page's own car
+  drawCars(); await refreshStatus();
+  const first = cars.findIndex(c => c.state !== 'off');
+  if (first >= 0) select(first);
+  setInterval(refreshStatus, 5000);
+}
+
+function startDemo() {
+  demo = true; closeCar(); cars = DEMO.map(c => ({ ...c }));
+  $('demoBtn').classList.add('hide');
+  $('garageNote').textContent = 'Demo mode: simulated cars and camera. Access code: demo';
+  drawCars(); select(0);
+}
+$('demoBtn').onclick = () => { location.hash = 'demo'; startDemo(); };
+
+// ---------- select a car: video + control connection ----------
+function closeCar() {
+  setDriving(false);
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+  if (pc) { pc.onconnectionstatechange = null; pc.close(); pc = null; }
+  clearInterval(pingTimer); stopSim();
+  $('video').srcObject = null; $('liveTag').classList.add('hide');
+}
+
+function select(i) {
+  if (i === sel && (ws || demo)) return;
+  closeCar(); sel = i; drawCars();
+  const c = cars[i];
+  $('hudCar').textContent = c.name || 'Car';
+  $('carTitle').textContent = c.name || 'Car';
+  $('msg').textContent = ''; $('hudPing').textContent = '— ms';
+  showFree(c.state, c.left);
+  if (c.state === 'off') { $('wait').classList.remove('hide'); $('wait').textContent = 'This car is offline right now. Pick another one.'; $('video').classList.remove('hide'); $('sim').classList.add('hide'); return; }
+  if (demo) return demoSelect(c);
+  $('wait').classList.remove('hide'); $('wait').textContent = 'Connecting to the camera…';
+  $('video').classList.remove('hide'); $('sim').classList.add('hide');
+  fetch(base(c) + '/config').then(r => r.json()).then(cfg => { if (sel === i) startVideo(c, cfg); }).catch(() => {});
+  connect(c, i);
+}
+
+function showFree(state, left) {
+  const busy = state === 'busy';
+  $('carLine').textContent = state === 'off' ? 'Offline.' : busy
+    ? `Someone else is driving${left ? ` (${fmt(left)} left)` : ''}. You can watch, and drive when it's free.`
+    : 'Watch for free, or enter your access code to take the wheel.';
+  $('driveBtn').disabled = state !== 'free';
+}
+
+async function startVideo(c, cfg) {
+  const host = c.url ? new URL(c.url) : location;
+  const url = cfg.video_url || `${host.protocol}//${host.hostname}:8889/car/whep`;
+  const my = pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  my.addTransceiver('video', { direction: 'recvonly' });
+  my.ontrack = e => { $('video').srcObject = e.streams[0]; $('wait').classList.add('hide'); $('liveTag').classList.remove('hide'); };
+  my.onconnectionstatechange = () => {
+    if (['failed', 'disconnected', 'closed'].includes(my.connectionState) && pc === my) {
+      my.close(); $('liveTag').classList.add('hide'); $('wait').classList.remove('hide');
+      $('wait').textContent = 'Camera connection lost. Reconnecting…'; setTimeout(() => pc === my && startVideo(c, cfg), 2000);
     }
   };
   try {
-    await pc.setLocalDescription(await pc.createOffer());
-    await new Promise(res => {            // send the offer once ICE candidates are gathered (max 2 s)
-      if (pc.iceGatheringState === 'complete') return res();
+    await my.setLocalDescription(await my.createOffer());
+    await new Promise(res => {
+      if (my.iceGatheringState === 'complete') return res();
       const t = setTimeout(res, 2000);
-      pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+      my.addEventListener('icegatheringstatechange', () => { if (my.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
     });
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: pc.localDescription.sdp });
-    if (!r.ok) throw new Error('camera answered ' + r.status);
-    await pc.setRemoteDescription({ type: 'answer', sdp: await r.text() });
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: my.localDescription.sdp });
+    if (!r.ok) throw new Error(r.status);
+    await my.setRemoteDescription({ type: 'answer', sdp: await r.text() });
   } catch (e) {
-    pc.close(); $('novideo').textContent = 'Camera not reachable yet. Retrying…'; setTimeout(startVideo, 3000);
+    if (pc !== my) return;
+    my.close(); $('wait').textContent = 'Camera not reachable yet. Retrying…'; setTimeout(() => pc === my && startVideo(c, cfg), 3000);
   }
 }
 
-// ---------- control connection ----------
-function connect() {
-  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-  ws.onmessage = e => {
+function connect(c, i) {
+  const u = new URL((base(c) || location.origin) + '/ws', location.href);
+  u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
+  const my = ws = new WebSocket(u);
+  my.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.type === 'status') showStatus(m);
-    else if (m.type === 'pong') $('ping').textContent = Math.round(performance.now() - m.t) + ' ms';
+    if (m.type === 'status') {
+      c.state = m.driving ? 'mine' : m.busy ? 'busy' : 'free'; drawCars();
+      setDriving(m.driving);
+      if (m.driving) { $('timer').textContent = fmt(m.seconds_left); $('carLine').textContent = 'You have the wheel. Drive with the keys, a controller or the pads on the video.'; }
+      else showFree(c.state, m.seconds_left);
+    } else if (m.type === 'pong') $('hudPing').textContent = Math.round(performance.now() - m.t) + ' ms';
     else if (m.type === 'error') $('msg').textContent = m.message;
-    else if (m.type === 'ended') { $('msg').textContent = m.reason === 'disconnected' ? '' : m.reason; }
+    else if (m.type === 'ended' && m.reason !== 'disconnected') $('msg').textContent = m.reason;
   };
-  ws.onclose = () => { setDriving(false); $('state').textContent = 'Offline'; $('state').className = 'pill bad'; setTimeout(connect, 1500); };
+  my.onopen = () => { clearInterval(pingTimer); pingTimer = setInterval(() => send({ type: 'ping', t: performance.now() }), 1000); };
+  my.onclose = () => { if (ws !== my) return; setDriving(false); $('hudPing').textContent = 'offline'; setTimeout(() => ws === my && sel === i && connect(c, i), 1500); };
 }
-function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
-setInterval(() => send({ type: 'ping', t: performance.now() }), 1000);
+function send(o) { if (demo) return demoSend(o); if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
-function showStatus(m) {
-  $('carName').textContent = m.car;
-  setDriving(m.driving);
-  const st = $('state');
-  if (m.driving) { const s = m.seconds_left; st.textContent = `Driving · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`; st.className = 'pill ok'; }
-  else if (m.busy) { st.textContent = 'Someone is driving'; st.className = 'pill'; $('panelText').textContent = 'Someone else is driving right now. You can watch, and try again when their session ends.'; }
-  else { st.textContent = 'Car is free'; st.className = 'pill'; $('panelText').textContent = 'Enter your access code to take the wheel.'; }
-}
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+
 function setDriving(on) {
   if (on === driving) return;
   driving = on;
-  $('panel').classList.toggle('hide', on);
-  $('stopBtn').classList.toggle('hide', !on);
-  $('help').classList.toggle('hide', !on);
-  $('padT').classList.toggle('hide', !on); $('padS').classList.toggle('hide', !on);
+  $('joinBox').classList.toggle('hide', on); $('driveBox').classList.toggle('hide', !on);
+  $('hudDrive').classList.toggle('hide', !on); $('hudDrive').textContent = on ? 'You are driving' : '';
+  $('screen').classList.toggle('driving', on);
   clearInterval(sendTimer);
-  if (on) { $('msg').textContent = ''; sendTimer = setInterval(sendControls, 50); }  // 20 times a second
+  if (on) { $('msg').textContent = ''; sendTimer = setInterval(tick, 50); }   // 20 times a second
+  else { input = { t: 0, s: 0 }; meters(); }
 }
 
-$('driveBtn').onclick = () => { $('msg').textContent = ''; localStorage.rctCode = $('code').value.trim(); send({ type: 'drive', code: $('code').value.trim() }); };
+$('driveBtn').onclick = () => {
+  $('msg').textContent = '';
+  const code = $('code').value.trim();
+  try { localStorage.rctCode = code; } catch (e) {}
+  send({ type: 'drive', code });
+};
 $('code').onkeydown = e => { if (e.key === 'Enter') $('driveBtn').click(); };
-$('code').value = localStorage.rctCode || '';
+try { $('code').value = localStorage.rctCode || ''; } catch (e) {}
 $('stopBtn').onclick = () => send({ type: 'stop' });
+$('fsBtn').onclick = async () => {
+  try { document.fullscreenElement ? await document.exitFullscreen() : await $('screen').requestFullscreen(); } catch (e) {}
+};
 
-// ---------- inputs: keyboard, game controller, touch pads ----------
-addEventListener('keydown', e => { keys[e.code] = true; if (driving && (e.code.startsWith('Arrow') || e.code === 'Space')) e.preventDefault(); });
+// ---------- inputs ----------
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  keys[e.code] = true;
+  if (driving && (e.code.startsWith('Arrow') || e.code === 'Space')) e.preventDefault();
+});
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { keys = {}; touch = { t: 0, s: 0 }; });
 
@@ -137,23 +334,36 @@ function gamepad() {
     if (!g) continue;
     const dz = v => Math.abs(v) < 0.08 ? 0 : v;
     const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
-    const t = rt || lt ? rt - lt : -dz(g.axes[3] || 0);       // triggers, or the right stick up/down
-    return { t, s: dz(g.axes[0] || 0) };
+    return { t: rt || lt ? rt - lt : -dz(g.axes[3] || 0), s: dz(g.axes[0] || 0) };
   }
   return null;
 }
-function sendControls() {
-  if (document.hidden) return;   // tab in background: stop sending, the car's failsafe stops it
-  let t = 0, s = 0;
+function readInputs() {
+  let t = 0, s = 0, src = '';
   if (keys.KeyW || keys.ArrowUp) t += 1;
   if (keys.KeyS || keys.ArrowDown) t -= 1;
   if (keys.KeyA || keys.ArrowLeft) s -= 1;
   if (keys.KeyD || keys.ArrowRight) s += 1;
   if (keys.Space) t = 0;
+  if (t || s) src = 'keys';
   const g = gamepad();
-  if (g && (g.t || g.s)) { t = g.t; s = g.s; }
-  if (touch.t || touch.s) { t = touch.t; s = touch.s; }
-  send({ type: 'cmd', t: +t.toFixed(3), s: +s.toFixed(3) });
+  if (g && (g.t || g.s)) { t = g.t; s = g.s; src = 'pad'; }
+  if (touch.t || touch.s) { t = touch.t; s = touch.s; src = 'touch'; }
+  $('chipKeys').classList.toggle('on', src === 'keys');
+  $('chipPad').classList.toggle('on', src === 'pad' || !!g);
+  $('chipTouch').classList.toggle('on', src === 'touch');
+  return { t, s };
+}
+function meters() {
+  const w = (bar, v) => { bar.style.left = (v < 0 ? 50 + v * 50 : 50) + '%'; bar.style.width = Math.abs(v) * 50 + '%'; };
+  w($('sBar'), input.s); w($('tBar'), input.t);
+  $('sVal').textContent = input.s === 0 ? 'Center' : `${Math.round(Math.abs(input.s) * 100)}% ${input.s < 0 ? 'left' : 'right'}`;
+  $('tVal').textContent = input.t === 0 ? 'Stopped' : `${Math.round(Math.abs(input.t) * 100)}% ${input.t < 0 ? 'reverse' : 'forward'}`;
+}
+function tick() {
+  if (document.hidden) return;          // tab in the background: stop sending, the car's failsafe stops it
+  input = readInputs(); meters();
+  send({ type: 'cmd', t: +input.t.toFixed(3), s: +input.s.toFixed(3) });
 }
 
 function bindPad(el, axis) {
@@ -162,17 +372,80 @@ function bindPad(el, axis) {
     const r = el.getBoundingClientRect(), half = r.width / 2;
     let v = axis === 't' ? -(e.clientY - r.top - half) / half : (e.clientX - r.left - half) / half;
     v = Math.max(-1, Math.min(1, v)); touch[axis] = Math.abs(v) < 0.08 ? 0 : v;
-    knob.style.transform = axis === 't' ? `translateY(${-v * half * 0.7}px)` : `translateX(${v * half * 0.7}px)`;
+    knob.style.transform = axis === 't' ? `translate(-50%, calc(-50% + ${-v * half * 0.6}px))` : `translate(calc(-50% + ${v * half * 0.6}px), -50%)`;
   };
   const end = e => { if (e.pointerId !== id) return; id = null; touch[axis] = 0; knob.style.transform = ''; };
-  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); move(e); });
+  el.addEventListener('pointerdown', e => { id = e.pointerId; try { el.setPointerCapture(id); } catch (x) {} move(e); });
   el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 bindPad($('padT'), 't'); bindPad($('padS'), 's');
 
-fetch('/config').then(r => r.json()).then(c => { cfg = c; $('carName').textContent = c.car; startVideo(); });
-connect();
+// ---------- demo mode: simulated car and camera ----------
+let sim = null, simRaf = 0, demoTimer = 0;
+function demoSelect(c) {
+  $('wait').classList.add('hide'); $('video').classList.add('hide'); $('sim').classList.remove('hide');
+  $('liveTag').classList.remove('hide');
+  sim = { x: 0, z: 0, h: 0, v: 0, t: 0, s: 0, busy: c.state === 'busy' };
+  clearInterval(pingTimer); pingTimer = setInterval(() => { $('hudPing').textContent = (38 + Math.round(Math.random() * 22)) + ' ms'; }, 1000);
+  let last = performance.now();
+  const frame = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; stepSim(dt); drawSim(); simRaf = requestAnimationFrame(frame); };
+  simRaf = requestAnimationFrame(frame);
+  if (c.state === 'busy') { const tk = () => { if (c.left > 0) { c.left--; showFree('busy', c.left); } }; demoTimer = setInterval(tk, 1000); }
+}
+function stopSim() { cancelAnimationFrame(simRaf); clearInterval(demoTimer); sim = null; }
+function demoSend(o) {
+  const c = cars[sel]; if (!c || !sim) return;
+  if (o.type === 'drive') {
+    if (c.state === 'busy') return void ($('msg').textContent = 'Someone else is driving this car. Try again when their session ends.');
+    if (o.code.toLowerCase() !== 'demo') return void ($('msg').textContent = 'That access code is not right. In the demo, use: demo');
+    setDriving(true); c.state = 'mine'; drawCars(); c.left = 300; $('timer').textContent = fmt(c.left);
+    $('carLine').textContent = 'You have the wheel. Drive with the keys, a controller or the pads on the video.';
+    clearInterval(demoTimer); demoTimer = setInterval(() => { c.left--; $('timer').textContent = fmt(c.left); if (c.left <= 0) demoSend({ type: 'stop', ended: true }); }, 1000);
+  } else if (o.type === 'stop') {
+    clearInterval(demoTimer); setDriving(false); sim.t = sim.s = 0; c.state = 'free'; drawCars(); showFree('free');
+    $('msg').textContent = o.ended ? 'Your session is over. Thanks for driving!' : 'You ended your session.';
+  } else if (o.type === 'cmd') { sim.t = o.t * 0.5; sim.s = o.s; sim.cmdAt = performance.now(); }
+}
+function stepSim(dt) {
+  const s = sim;
+  if (s.busy) { s.t = 0.35 + 0.1 * Math.sin(performance.now() / 900); s.s = Math.sin(performance.now() / 1700) * 0.6; }
+  else if (!driving || performance.now() - (s.cmdAt || 0) > 300) { s.t = 0; }   // same failsafe as the real car
+  s.v += (s.t * 9 - s.v * 1.2) * dt;
+  s.h += s.s * s.v * 0.12 * dt;
+  s.x += Math.sin(s.h) * s.v * dt; s.z += Math.cos(s.h) * s.v * dt;
+}
+const TREES = Array.from({ length: 28 }, (_, i) => ({ a: i / 28 * Math.PI * 2 + (i % 3) * 0.07, h: 0.5 + ((i * 37) % 10) / 14 }));
+function drawSim() {
+  const cv = $('sim'), g = cv.getContext('2d'), W = cv.width, H = cv.height, hz = H * 0.42, s = sim;
+  const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#f4a25b'); sky.addColorStop(1, '#ffd9a6');
+  g.fillStyle = sky; g.fillRect(0, 0, W, hz);
+  const fov = 1.2;
+  for (const t of TREES) {                                    // tree line on the horizon turns with the car
+    let d = ((t.a - s.h) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    if (Math.abs(d) > fov) continue;
+    const x = W / 2 + d / fov * W / 2, th = 70 * t.h;
+    g.fillStyle = '#2f4a32'; g.beginPath(); g.moveTo(x - th * 0.45, hz); g.lineTo(x, hz - th); g.lineTo(x + th * 0.45, hz); g.fill();
+  }
+  g.fillStyle = '#6f8f45'; g.fillRect(0, hz, W, H - hz);
+  for (let i = 0; i < 40; i++) {                              // ground stripes rush past with speed
+    const z = i - (s.z * 2 % 1); if (z <= 0) continue;
+    const y = hz + (H - hz) * (1 / (1 + z * 0.35)) ** 1.2;
+    g.fillStyle = i % 2 ? 'rgba(201,164,106,.18)' : 'rgba(40,60,30,.12)';
+    g.fillRect(0, y, W, Math.max(2, 14 / (1 + z * 0.3)));
+  }
+  const off = 0;                                              // dirt track
+  g.fillStyle = 'rgba(201,164,106,.55)'; g.beginPath();
+  g.moveTo(W / 2 - 30 + off - s.s * 40, hz); g.lineTo(W / 2 + 30 + off - s.s * 40, hz); g.lineTo(W * 0.85, H); g.lineTo(W * 0.15, H); g.fill();
+  g.fillStyle = '#16181a'; g.beginPath();                    // the car's own nose at the bottom of the shot
+  g.moveTo(W * 0.3, H); g.quadraticCurveTo(W / 2, H * 0.83, W * 0.7, H); g.fill();
+  g.fillStyle = '#ff7a1a'; g.fillRect(W / 2 - 3, H * 0.875, 6, H * 0.125);
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(W - 230, H - 64, 210, 44);
+  g.fillStyle = '#fff'; g.font = '600 26px Inter, sans-serif'; g.fillText(`${Math.abs(s.v * 3.6).toFixed(0)} km/h`, W - 210, H - 32);
+}
+
+loadCars();
+}
 </script>
 </body>
 </html>

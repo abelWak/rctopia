@@ -14,6 +14,18 @@ What it does:
 
 Not in this version yet: payments and booking, more than one car, battery level, and a public website. Those come after the test shows it feels good to drive.
 
+## The garage page
+
+Open `http://<pi-address>:8000` to get the RCTopia garage:
+- **Garage list:** every car, with a dot showing whether it's free (green), being driven (orange) or offline (grey).
+- **Video window:** the selected car's live camera, with a LIVE badge, the car's name, the delay readout and a Full screen button. On a phone held sideways, the video fills the screen and the touch pads sit on top of it.
+- **Drive panel:** enter the access code and press **Start driving**. While you drive, it shows your session's time left and an **End session** button.
+- **Controls panel:** steering and throttle meters, and which input is in use (keyboard, game controller or touch pads).
+
+**Listing several cars:** copy `car/static/cars.example.json` to `car/static/cars.json` on the Pi that serves the page, and put in one line per car. Leave `url` empty for the car serving the page, and give each other car its address, for example `http://rctopia-car2:8000`. Without a `cars.json`, the page shows only its own car.
+
+**Demo mode:** open `http://<pi-address>:8000/#demo` to try the page with three simulated cars and a simulated camera, with no hardware. The access code is `demo`.
+
 ## Parts (per car)
 
 | Part | Notes | About |
@@ -91,7 +103,8 @@ Open http://localhost:8000. There's no video without the camera. `http://localho
 ## Files
 
 - `car/server.py`: control server (controls, sessions, failsafe, PCA9685 output).
-- `car/static/index.html`: the driving page.
+- `car/static/index.html`: the garage and driving page.
+- `car/static/cars.example.json`: example list of cars for the garage.
 - `car/mediamtx.yml`: camera settings (720p, 30 fps, about 2.5 Mbps).
 - `car/config.example.json`: settings. `install.sh` copies it to `config.json` with a random access code.
 - `car/install.sh`: installs everything on the Pi and starts it on every boot.

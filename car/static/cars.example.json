@@ -1,0 +1,5 @@
+[
+  { "name": "Car 1", "url": "" },
+  { "name": "Car 2", "url": "http://rctopia-car2:8000" },
+  { "name": "Car 3", "url": "http://rctopia-car3:8000" }
+]

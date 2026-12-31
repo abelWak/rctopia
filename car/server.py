@@ -159,9 +159,19 @@ async def ws_handler(request):
     return ws
 
 
+CORS = {"Access-Control-Allow-Origin": "*"}   # the garage page may list cars that live on other Pis
+
+
 async def config_handler(request):
     c = request.app["car"].cfg
-    return web.json_response({"car": c["car_name"], "video_url": c["video_url"], "session_minutes": c["session_minutes"]})
+    return web.json_response({"car": c["car_name"], "video_url": c["video_url"], "session_minutes": c["session_minutes"]}, headers=CORS)
+
+
+async def status_handler(request):
+    car = request.app["car"]
+    left = max(0, int(car.driver_until - time.time())) if car.driver else 0
+    return web.json_response({"car": car.cfg["car_name"], "online": True, "busy": car.driver is not None,
+                              "seconds_left": left, "watchers": len(car.clients)}, headers=CORS)
 
 
 async def debug_handler(request):   # simulate mode only: lets tests see the outputs
@@ -174,9 +184,17 @@ def make_app(cfg, simulate):
     app["car"] = Car(cfg, Outputs(cfg, simulate))
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/config", config_handler)
+    app.router.add_get("/status", status_handler)
     if simulate:
         app.router.add_get("/debug", debug_handler)
     app.router.add_get("/", lambda r: web.FileResponse(os.path.join(HERE, "static", "index.html")))
+
+    async def cars_json(request):   # optional list of all cars for the garage page
+        f = os.path.join(HERE, "static", "cars.json")
+        if not os.path.exists(f):
+            raise web.HTTPNotFound()
+        return web.FileResponse(f)
+    app.router.add_get("/cars.json", cars_json)
     app.router.add_static("/static", os.path.join(HERE, "static"))
 
     async def start(app):

@@ -2,3 +2,4 @@ car/config.json
 car/.venv/
 car/mediamtx/mediamtx
 __pycache__/
+car/static/cars.json
