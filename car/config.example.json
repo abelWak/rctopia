@@ -1,0 +1,18 @@
+{
+  "car_name": "Car 1",
+  "access_code": "change-me",
+  "port": 8000,
+  "video_url": "",
+  "session_minutes": 5,
+  "failsafe_ms": 300,
+  "steer_channel": 0,
+  "esc_channel": 1,
+  "steer_center_us": 1500,
+  "steer_range_us": 400,
+  "steer_invert": false,
+  "esc_neutral_us": 1500,
+  "esc_range_us": 500,
+  "esc_invert": false,
+  "max_forward": 0.5,
+  "max_reverse": 0.4
+}

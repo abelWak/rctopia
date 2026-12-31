@@ -1,0 +1,4 @@
+car/config.json
+car/.venv/
+car/mediamtx/mediamtx
+__pycache__/

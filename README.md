@@ -1,1 +1,97 @@
-# rctopia
+# RCTopia: proof of concept
+
+Drive a real 1:10-scale RC car from a web browser, from anywhere.
+This first version runs **one car**. The Raspberry Pi in the car streams live video and takes steering and throttle from one driver at a time.
+
+What it does:
+- **Live video** from the car over WebRTC (the same low-delay technology as video calls).
+- **Controls:** keyboard (W A S D or arrows), an Xbox/PlayStation controller plugged into the driver's computer, or two touch pads on a phone (left: throttle, right: steering).
+- **Access code**, so only people you invite can drive. Everyone else can watch.
+- **Timed sessions** (5 minutes by default). When the time is up, the next person can drive.
+- **Failsafe:** if the driver's connection drops, their tab closes or their phone freezes, the car stops within 0.3 seconds.
+- **Delay readout** in the corner, so you can see how responsive it is from different places.
+- **Speed limit** (50% forward, 40% reverse to start), set in `config.json`.
+
+Not in this version yet: payments and booking, more than one car, battery level, and a public website. Those come after the test shows it feels good to drive.
+
+## Parts (per car)
+
+| Part | Notes | About |
+|---|---|---|
+| 1:10 RC car with a standard ESC and steering servo | Any hobby-grade car with 3-wire servo plugs (e.g. Traxxas, Arrma, Redcat). A brushed or sensored ESC with reverse. | $250–500 |
+| Raspberry Pi 4 (2 GB) or Raspberry Pi Zero 2 W | **Not a Pi 5**: it has no hardware video encoder, so video uses more power and runs hotter. | $15–55 |
+| Raspberry Pi Camera Module 3 **Wide** | Wide angle makes driving much easier. | $35 |
+| PCA9685 16-channel servo board | Sends the steering and throttle signals. | $10 |
+| 5 V 3 A step-down (buck) converter | Powers the Pi from the car battery. | $10 |
+| microSD card (32 GB) | | $10 |
+| Wires, mounting tape, a camera mount | | $10 |
+
+## Wiring
+
+```
+Car battery ──► ESC ──► motor
+     │            └── 3-wire plug ──► PCA9685 channel 1
+     │                                 (the ESC's red wire powers the servo rail)
+     │          Steering servo ──────► PCA9685 channel 0
+     └──► buck converter (5 V) ──► Pi 5V and GND pins
+
+PCA9685   ◄──►  Raspberry Pi
+  VCC     ──    3.3V  (pin 1)
+  GND     ──    GND   (pin 6)
+  SDA     ──    SDA   (pin 3)
+  SCL     ──    SCL   (pin 5)
+
+Camera ribbon ──► Pi camera connector
+```
+- Unplug the ESC and servo from the car's radio receiver and plug them into the PCA9685 instead.
+- Don't connect anything to the PCA9685's green V+ screw terminal. The ESC powers the servo rail.
+- All grounds must be shared. They are, if you wire it as above.
+
+## Set up the Pi
+
+1. Use **Raspberry Pi Imager** to install **Raspberry Pi OS Lite (64-bit)** on the SD card. In the imager's settings, set a username and password, your Wi-Fi, and turn on SSH.
+2. Copy this `car` folder to the Pi, for example `scp -r car pi@<pi-address>:~/rctopia-car`.
+3. On the Pi, run:
+   ```bash
+   cd ~/rctopia-car && bash install.sh
+   ```
+   It prints the page address and the driver access code. To change the code, speed limits or session length, edit `config.json`, then run `sudo systemctl restart rctopia-car`.
+
+## First drive (do this with the wheels off the ground)
+
+1. Put the car on a box so the wheels spin freely, then turn on the ESC.
+2. Open `http://<pi-address>:8000` on a phone or computer on the same Wi-Fi, enter the code and press **Start driving**.
+3. Check the directions:
+   - **Steering backwards?** Set `"steer_invert": true` in `config.json`.
+   - **Throttle backwards?** Set `"esc_invert": true`.
+   - **Car creeps when nothing is pressed?** Adjust `esc_neutral_us` (try 1490 or 1510), or run the ESC's own calibration with the car at neutral.
+   - **Wheels not straight?** Adjust `steer_center_us`.
+4. Close the browser tab while holding throttle. The wheels must stop within half a second.
+5. Many ESCs need *brake, release, then reverse* before they go backwards. That's normal.
+
+## Drive it from anywhere (for testing)
+
+The simplest safe way is **Tailscale** (free for personal use). It works on home internet and on Starlink and needs no router changes.
+1. Install Tailscale on the Pi: `curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up`
+2. Install the Tailscale app on your phone or laptop and sign in with the same account.
+3. Turn off Wi-Fi on your phone (to use cellular), open `http://<pi-tailscale-name>:8000`, and drive.
+4. Send the link to a friend in another state or country, share the Pi with them in Tailscale, and compare the delay readout.
+
+Opening it to the public (anyone with a link, with payments) needs a small cloud server in front of the cars. That's the next step once the test drives feel right.
+
+## Test it on a laptop without a car
+
+```bash
+pip install aiohttp
+cp car/config.example.json car/config.json
+python3 car/server.py --simulate
+```
+Open http://localhost:8000. There's no video without the camera. `http://localhost:8000/debug` shows the steering and throttle the car would get.
+
+## Files
+
+- `car/server.py`: control server (controls, sessions, failsafe, PCA9685 output).
+- `car/static/index.html`: the driving page.
+- `car/mediamtx.yml`: camera settings (720p, 30 fps, about 2.5 Mbps).
+- `car/config.example.json`: settings. `install.sh` copies it to `config.json` with a random access code.
+- `car/install.sh`: installs everything on the Pi and starts it on every boot.

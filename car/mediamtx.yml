@@ -1,0 +1,24 @@
+# MediaMTX settings for the RCTopia car camera. Only what differs from the defaults.
+# The car page plays /car over WebRTC (WHEP) from port 8889.
+logLevel: warn
+rtsp: false
+rtmp: false
+hls: false
+srt: false
+webrtc: true
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcAllowOrigins: ["*"]
+webrtcICEServers2:
+  - url: stun:stun.l.google.com:19302
+paths:
+  car:
+    source: rpiCamera
+    rpiCameraWidth: 1280
+    rpiCameraHeight: 720
+    rpiCameraFPS: 30
+    rpiCameraBitrate: 2500000
+    rpiCameraIDRPeriod: 30
+    # flip if the camera is mounted upside down
+    rpiCameraHFlip: false
+    rpiCameraVFlip: false

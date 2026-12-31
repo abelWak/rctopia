@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>RCTopia</title>
+<style>
+  :root { --bg:#0b0d10; --fg:#f2f4f7; --mut:#9aa3ae; --acc:#3ddc84; --bad:#ff5d5d; --panel:rgba(12,14,18,.72); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; touch-action:none; }
+  #video { position:fixed; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+  #novideo { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:var(--mut); text-align:center; padding:24px; }
+  .bar { position:fixed; top:0; left:0; right:0; display:flex; gap:10px; align-items:center; padding:10px 14px; padding-top:max(10px,env(safe-area-inset-top)); background:linear-gradient(var(--panel),transparent); }
+  .brand { font-weight:700; letter-spacing:.3px; }
+  .pill { padding:3px 10px; border-radius:99px; background:var(--panel); font-size:13px; white-space:nowrap; }
+  .pill.ok { color:var(--acc); } .pill.bad { color:var(--bad); }
+  .grow { flex:1; }
+  button { font:inherit; border:0; border-radius:10px; padding:9px 16px; cursor:pointer; background:var(--acc); color:#04170b; font-weight:600; }
+  button.ghost { background:var(--panel); color:var(--fg); }
+  #panel { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(360px,92vw); background:var(--panel); backdrop-filter:blur(8px); border-radius:16px; padding:20px; }
+  #panel h1 { font-size:20px; margin:0 0 6px; } #panel p { margin:0 0 14px; color:var(--mut); }
+  #panel input { width:100%; font:inherit; padding:10px 12px; border-radius:10px; border:1px solid #2a3038; background:#11151a; color:var(--fg); margin-bottom:10px; }
+  #panel button { width:100%; }
+  #msg { min-height:20px; color:var(--bad); margin-top:8px; font-size:14px; }
+  .hide { display:none !important; }
+  .pad { position:fixed; bottom:max(18px,env(safe-area-inset-bottom)); width:150px; height:150px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.18); }
+  #padT { left:18px; } #padS { right:18px; }
+  .knob { position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%; background:rgba(255,255,255,.55); pointer-events:none; }
+  .lbl { position:absolute; bottom:-22px; width:100%; text-align:center; font-size:12px; color:var(--mut); }
+  #help { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); font-size:12px; color:var(--mut); background:var(--panel); padding:4px 10px; border-radius:8px; white-space:nowrap; }
+  @media (hover:hover) and (pointer:fine) { .pad { display:none; } }
+  @media (hover:none) { #help { display:none; } }
+</style>
+</head>
+<body>
+<div id="novideo">Connecting to the camera…</div>
+<video id="video" autoplay muted playsinline></video>
+
+<div class="bar">
+  <span class="brand">RCTopia</span>
+  <span class="pill" id="carName">…</span>
+  <span class="pill" id="state">Watching</span>
+  <span class="grow"></span>
+  <span class="pill" id="ping" title="Time for a command to reach the car and come back">— ms</span>
+  <button class="ghost hide" id="stopBtn">End session</button>
+</div>
+
+<div id="panel">
+  <h1>Drive a real RC car</h1>
+  <p id="panelText">Enter your access code to take the wheel.</p>
+  <input id="code" placeholder="Access code" autocomplete="off" autocapitalize="off">
+  <button id="driveBtn">Start driving</button>
+  <div id="msg"></div>
+</div>
+
+<div class="pad hide" id="padT"><div class="knob"></div><div class="lbl">Throttle</div></div>
+<div class="pad hide" id="padS"><div class="knob"></div><div class="lbl">Steering</div></div>
+<div id="help" class="hide">W / ↑ forward · S / ↓ reverse · A D / ← → steer · Space brake · a game controller works too</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let ws, cfg = {}, driving = false, keys = {}, touch = { t: 0, s: 0 }, sendTimer = null;
+
+// ---------- video (WebRTC, WHEP) ----------
+async function startVideo() {
+  const url = cfg.video_url || `${location.protocol}//${location.hostname}:8889/car/whep`;
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  pc.addTransceiver('video', { direction: 'recvonly' });
+  pc.ontrack = e => { $('video').srcObject = e.streams[0]; $('novideo').classList.add('hide'); };
+  pc.onconnectionstatechange = () => {
+    if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) {
+      pc.close(); $('novideo').classList.remove('hide'); $('novideo').textContent = 'Camera connection lost. Reconnecting…';
+      setTimeout(startVideo, 2000);
+    }
+  };
+  try {
+    await pc.setLocalDescription(await pc.createOffer());
+    await new Promise(res => {            // send the offer once ICE candidates are gathered (max 2 s)
+      if (pc.iceGatheringState === 'complete') return res();
+      const t = setTimeout(res, 2000);
+      pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+    });
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/sdp' }, body: pc.localDescription.sdp });
+    if (!r.ok) throw new Error('camera answered ' + r.status);
+    await pc.setRemoteDescription({ type: 'answer', sdp: await r.text() });
+  } catch (e) {
+    pc.close(); $('novideo').textContent = 'Camera not reachable yet. Retrying…'; setTimeout(startVideo, 3000);
+  }
+}
+
+// ---------- control connection ----------
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'status') showStatus(m);
+    else if (m.type === 'pong') $('ping').textContent = Math.round(performance.now() - m.t) + ' ms';
+    else if (m.type === 'error') $('msg').textContent = m.message;
+    else if (m.type === 'ended') { $('msg').textContent = m.reason === 'disconnected' ? '' : m.reason; }
+  };
+  ws.onclose = () => { setDriving(false); $('state').textContent = 'Offline'; $('state').className = 'pill bad'; setTimeout(connect, 1500); };
+}
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+setInterval(() => send({ type: 'ping', t: performance.now() }), 1000);
+
+function showStatus(m) {
+  $('carName').textContent = m.car;
+  setDriving(m.driving);
+  const st = $('state');
+  if (m.driving) { const s = m.seconds_left; st.textContent = `Driving · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`; st.className = 'pill ok'; }
+  else if (m.busy) { st.textContent = 'Someone is driving'; st.className = 'pill'; $('panelText').textContent = 'Someone else is driving right now. You can watch, and try again when their session ends.'; }
+  else { st.textContent = 'Car is free'; st.className = 'pill'; $('panelText').textContent = 'Enter your access code to take the wheel.'; }
+}
+function setDriving(on) {
+  if (on === driving) return;
+  driving = on;
+  $('panel').classList.toggle('hide', on);
+  $('stopBtn').classList.toggle('hide', !on);
+  $('help').classList.toggle('hide', !on);
+  $('padT').classList.toggle('hide', !on); $('padS').classList.toggle('hide', !on);
+  clearInterval(sendTimer);
+  if (on) { $('msg').textContent = ''; sendTimer = setInterval(sendControls, 50); }  // 20 times a second
+}
+
+$('driveBtn').onclick = () => { $('msg').textContent = ''; localStorage.rctCode = $('code').value.trim(); send({ type: 'drive', code: $('code').value.trim() }); };
+$('code').onkeydown = e => { if (e.key === 'Enter') $('driveBtn').click(); };
+$('code').value = localStorage.rctCode || '';
+$('stopBtn').onclick = () => send({ type: 'stop' });
+
+// ---------- inputs: keyboard, game controller, touch pads ----------
+addEventListener('keydown', e => { keys[e.code] = true; if (driving && (e.code.startsWith('Arrow') || e.code === 'Space')) e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { keys = {}; touch = { t: 0, s: 0 }; });
+
+function gamepad() {
+  for (const g of (navigator.getGamepads ? navigator.getGamepads() : [])) {
+    if (!g) continue;
+    const dz = v => Math.abs(v) < 0.08 ? 0 : v;
+    const rt = g.buttons[7] ? g.buttons[7].value : 0, lt = g.buttons[6] ? g.buttons[6].value : 0;
+    const t = rt || lt ? rt - lt : -dz(g.axes[3] || 0);       // triggers, or the right stick up/down
+    return { t, s: dz(g.axes[0] || 0) };
+  }
+  return null;
+}
+function sendControls() {
+  if (document.hidden) return;   // tab in background: stop sending, the car's failsafe stops it
+  let t = 0, s = 0;
+  if (keys.KeyW || keys.ArrowUp) t += 1;
+  if (keys.KeyS || keys.ArrowDown) t -= 1;
+  if (keys.KeyA || keys.ArrowLeft) s -= 1;
+  if (keys.KeyD || keys.ArrowRight) s += 1;
+  if (keys.Space) t = 0;
+  const g = gamepad();
+  if (g && (g.t || g.s)) { t = g.t; s = g.s; }
+  if (touch.t || touch.s) { t = touch.t; s = touch.s; }
+  send({ type: 'cmd', t: +t.toFixed(3), s: +s.toFixed(3) });
+}
+
+function bindPad(el, axis) {
+  const knob = el.querySelector('.knob'); let id = null;
+  const move = e => {
+    const r = el.getBoundingClientRect(), half = r.width / 2;
+    let v = axis === 't' ? -(e.clientY - r.top - half) / half : (e.clientX - r.left - half) / half;
+    v = Math.max(-1, Math.min(1, v)); touch[axis] = Math.abs(v) < 0.08 ? 0 : v;
+    knob.style.transform = axis === 't' ? `translateY(${-v * half * 0.7}px)` : `translateX(${v * half * 0.7}px)`;
+  };
+  const end = e => { if (e.pointerId !== id) return; id = null; touch[axis] = 0; knob.style.transform = ''; };
+  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); move(e); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+bindPad($('padT'), 't'); bindPad($('padS'), 's');
+
+fetch('/config').then(r => r.json()).then(c => { cfg = c; $('carName').textContent = c.car; startVideo(); });
+connect();
+</script>
+</body>
+</html>
