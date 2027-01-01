@@ -108,3 +108,30 @@ Open http://localhost:8000. There's no video without the camera. `http://localho
 - `car/mediamtx.yml`: camera settings (720p, 30 fps, about 2.5 Mbps).
 - `car/config.example.json`: settings. `install.sh` copies it to `config.json` with a random access code.
 - `car/install.sh`: installs everything on the Pi and starts it on every boot.
+
+## The website (RCTopia.com)
+
+The public website lives in `docs/`. It is plain HTML with no build step, so GitHub Pages can host it for free.
+
+- `docs/index.html`: the front page, with the moving crawler, the fleet, videos, pricing, questions, and account sign-up and log-in.
+- `docs/cars.json`: the fleet. Edit names, zones, colors and descriptions here. Remove `"sample": true` once the real trucks are listed, and the "sample fleet" note goes away.
+- `docs/videos.json`: the recorded videos. For each one, set `src` to a YouTube link (easiest) or to an `.mp4` file you put in `docs/videos/`, and optionally `poster` to a picture. Videos without a `src` show as "Coming soon".
+- `docs/config.js`: your Supabase project URL and publishable key, for accounts.
+- `docs/CNAME`: tells GitHub Pages to answer for rctopia.com.
+
+### Put it online
+
+1. On GitHub, open the repository's **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/docs`, and save.
+2. Under **Custom domain**, enter `rctopia.com` and save. Tick **Enforce HTTPS** once it is offered (it can take up to an hour).
+3. Where you bought the domain, add these DNS records:
+   - Four `A` records for `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - One `CNAME` record for `www` pointing to `abelwak.github.io`
+
+### Turn on accounts
+
+1. Create a free project at supabase.com (a separate one from Rydino).
+2. In **Project Settings → API**, copy the Project URL and the **publishable** (anon) key into `docs/config.js`. Never use the `service_role` key here.
+3. In **Authentication → URL Configuration**, set the Site URL to `https://rctopia.com` and add `https://rctopia.com` and `https://www.rctopia.com` to the Redirect URLs.
+4. Sign-ups then appear under **Authentication → Users**, with each person's name, country and the trucks they asked to be notified about.
+
+Supabase's built-in email sender only sends a few emails an hour. Before you announce the site, connect your own email sender under **Authentication → Emails → SMTP Settings** (for example Resend or Postmark).
