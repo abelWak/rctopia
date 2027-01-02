@@ -47,6 +47,18 @@ main{display:grid;gap:16px;align-content:start}
 .pad span{position:absolute;bottom:-20px;width:100%;text-align:center;font-size:12px;color:#d8e0db;text-shadow:0 1px 2px #000}
 #padT{left:16px}#padS{right:16px}
 .touch.driving .pad{display:block}
+#guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:transparent!important}
+.tilt{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-radius:14px;background:rgba(10,14,12,.72);border:1px solid rgba(255,255,255,.12);font-size:13px;white-space:nowrap}
+.tilt svg{width:46px;height:34px;display:block}
+.tilt svg g{transition:transform .1s linear;transform-origin:23px 28px}
+.tilt b{font-weight:600}
+.tilt .lbl{display:flex;flex-direction:column;line-height:1.25}
+.tilt .lbl small{color:var(--mut);font-size:12px}
+.tilt.ok{--t:var(--ok)}.tilt.warn{--t:#ffc233}.tilt.bad{--t:var(--bad);border-color:var(--bad)}
+.tilt .body{fill:var(--t,var(--ok))}
+.tilt .risk{color:var(--bad);font-weight:700}
+#guideBtn{min-height:34px;padding:0 12px;font-size:13px;background:rgba(10,14,12,.7);color:var(--mut)}
+#guideBtn[aria-pressed=true]{color:var(--ok)}
 .row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
 #carTitle{font-size:28px;line-height:1.05;margin:0 0 4px;color:var(--ink)}
@@ -76,6 +88,7 @@ kbd{font:600 12px Inter,sans-serif;padding:2px 6px;border-radius:6px;border:1px 
   .screen{border-radius:14px}
   #carTitle{font-size:24px}
 }
+@media(max-width:560px){.tilt{bottom:8px;padding:4px 10px 4px 6px}.tilt svg{width:36px;height:27px}}
 @media(max-width:900px) and (orientation:landscape) and (pointer:coarse){
   header,aside,.row{display:none}
   .wrap{padding:0;max-width:none}
@@ -103,6 +116,13 @@ kbd{font:600 12px Inter,sans-serif;padding:2px 6px;border-radius:6px;border:1px 
     <div class="screen" id="screen">
       <video id="video" autoplay muted playsinline></video>
       <canvas id="sim" class="hide" width="1280" height="720"></canvas>
+      <canvas id="guide" aria-hidden="true"></canvas>
+      <div class="tilt ok hide" id="tilt" role="status" aria-live="polite">
+        <svg viewBox="0 0 46 34" aria-hidden="true"><line x1="3" y1="31" x2="43" y2="31" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+          <g id="tiltG"><rect class="body" x="11" y="10" width="24" height="12" rx="3"/><rect x="15" y="4" width="16" height="7" rx="2" fill="rgba(255,255,255,.55)"/>
+          <rect x="6" y="18" width="8" height="12" rx="2" fill="#0b0d0c" stroke="#fff" stroke-opacity=".5"/><rect x="32" y="18" width="8" height="12" rx="2" fill="#0b0d0c" stroke="#fff" stroke-opacity=".5"/></g></svg>
+        <span class="lbl"><span id="tiltTxt"><b>Level</b></span><small id="tiltSub">Nose level</small></span>
+      </div>
       <div class="wait" id="wait">Pick a car from the garage.</div>
       <div class="hud">
         <span class="tag live hide" id="liveTag">LIVE</span>
@@ -110,6 +130,7 @@ kbd{font:600 12px Inter,sans-serif;padding:2px 6px;border-radius:6px;border:1px 
         <span class="tag drive hide" id="hudDrive"></span>
         <span class="grow"></span>
         <span class="tag" id="hudPing" title="Time for a command to reach the car and come back">— ms</span>
+        <button id="guideBtn" type="button" aria-pressed="true" title="Show where the front wheels are heading">Guide lines</button>
         <button id="fsBtn" type="button">Full screen</button>
       </div>
       <div class="pad" id="padT"><div class="knob"></div><span>Throttle</span></div>
@@ -125,8 +146,8 @@ kbd{font:600 12px Inter,sans-serif;padding:2px 6px;border-radius:6px;border:1px 
           <button id="driveBtn" type="button" disabled>Start driving</button>
         </div>
         <div id="driveBox" class="hide">
-          <div class="timer" id="timer">5:00</div>
-          <p class="keys">Time left in your session</p>
+          <div class="timer" id="timer">30:00</div>
+          <p class="keys">Time left in your session. Go slow: crawlers climb best at a steady crawl, and the tilt gauge on the video turns red before the truck tips.</p>
           <button class="ghost" id="stopBtn" type="button">End session</button>
         </div>
         <p id="msg"></p>
@@ -143,7 +164,7 @@ kbd{font:600 12px Inter,sans-serif;padding:2px 6px;border-radius:6px;border:1px 
           <span class="chip" id="chipPad">Game controller</span>
           <span class="chip" id="chipTouch">Touch pads</span>
         </div>
-        <p class="keys"><kbd>W</kbd>/<kbd>↑</kbd> forward · <kbd>S</kbd>/<kbd>↓</kbd> reverse · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> brake. On a controller: right trigger to go, left trigger to reverse, left stick to steer. On a phone, use the pads on the video.</p>
+        <p class="keys"><kbd>W</kbd>/<kbd>↑</kbd> forward · <kbd>S</kbd>/<kbd>↓</kbd> reverse · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> brake · <kbd>G</kbd> guide lines. On a controller: right trigger to go, left trigger to reverse, left stick to steer. On a phone, use the pads on the video.</p>
       </section>
     </div>
   </main>
@@ -162,9 +183,9 @@ let keys = {}, touch = { t: 0, s: 0 }, input = { t: 0, s: 0 };
 // ---------- car list ----------
 const base = c => c.url ? c.url.replace(/\/$/, '') : '';
 const DEMO = [
-  { name: 'Trail Runner', demo: true, state: 'free', where: 'North field' },
-  { name: 'Dune Buggy', demo: true, state: 'busy', where: 'Sand pit', left: 214 },
-  { name: 'Night Crawler', demo: true, state: 'off', where: 'Rock garden' },
+  { name: 'Boulder', demo: true, state: 'free', where: 'Rock garden' },
+  { name: 'Mesa', demo: true, state: 'busy', where: 'Creek crossing', left: 1214 },
+  { name: 'Summit', demo: true, state: 'off', where: 'The summit' },
 ];
 
 function stateText(c) {
@@ -219,7 +240,7 @@ function closeCar() {
   if (ws) { ws.onclose = null; ws.close(); ws = null; }
   if (pc) { pc.onconnectionstatechange = null; pc.close(); pc = null; }
   clearInterval(pingTimer); stopSim();
-  $('video').srcObject = null; $('liveTag').classList.add('hide');
+  $('video').srcObject = null; $('liveTag').classList.add('hide'); $('tilt').classList.add('hide');
 }
 
 function select(i) {
@@ -285,7 +306,8 @@ function connect(c, i) {
       setDriving(m.driving);
       if (m.driving) { $('timer').textContent = fmt(m.seconds_left); $('carLine').textContent = 'You have the wheel. Drive with the keys, a controller or the pads on the video.'; }
       else showFree(c.state, m.seconds_left);
-    } else if (m.type === 'pong') $('hudPing').textContent = Math.round(performance.now() - m.t) + ' ms';
+    } else if (m.type === 'tilt') showTilt(m.p, m.r, m.warn);
+    else if (m.type === 'pong') $('hudPing').textContent = Math.round(performance.now() - m.t) + ' ms';
     else if (m.type === 'error') $('msg').textContent = m.message;
     else if (m.type === 'ended' && m.reason !== 'disconnected') $('msg').textContent = m.reason;
   };
@@ -304,7 +326,7 @@ function setDriving(on) {
   $('screen').classList.toggle('driving', on);
   clearInterval(sendTimer);
   if (on) { $('msg').textContent = ''; sendTimer = setInterval(tick, 50); }   // 20 times a second
-  else { input = { t: 0, s: 0 }; meters(); }
+  else { input = { t: 0, s: 0 }; meters(); drawGuide(); }
 }
 
 $('driveBtn').onclick = () => {
@@ -360,9 +382,52 @@ function meters() {
   $('sVal').textContent = input.s === 0 ? 'Center' : `${Math.round(Math.abs(input.s) * 100)}% ${input.s < 0 ? 'left' : 'right'}`;
   $('tVal').textContent = input.t === 0 ? 'Stopped' : `${Math.round(Math.abs(input.t) * 100)}% ${input.t < 0 ? 'reverse' : 'forward'}`;
 }
+// ---------- tilt gauge ----------
+function showTilt(p, r, warn = 30) {
+  const el = $('tilt'), lean = Math.abs(r), worst = Math.max(lean, Math.abs(p));
+  el.classList.remove('hide');
+  el.classList.toggle('ok', worst < warn * 0.7); el.classList.toggle('warn', worst >= warn * 0.7 && worst < warn); el.classList.toggle('bad', worst >= warn);
+  $('tiltG').style.transform = `rotate(${Math.max(-60, Math.min(60, r))}deg)`;
+  $('tiltTxt').innerHTML = worst >= warn ? '<span class="risk">Tipping risk: ease off</span>'
+    : lean < 2 ? '<b>Level</b>' : `Leaning <b>${Math.round(lean)}°</b> ${r > 0 ? 'right' : 'left'}`;
+  $('tiltSub').textContent = Math.abs(p) < 2 ? 'Nose level' : `Nose ${p > 0 ? 'up' : 'down'} ${Math.round(Math.abs(p))}°`;
+}
+
+// ---------- guide lines: where the front wheels are heading ----------
+let guideOn = true;
+try { guideOn = localStorage.rctGuide !== '0'; } catch (e) {}
+function setGuide(on) { guideOn = on; $('guideBtn').setAttribute('aria-pressed', String(on)); try { localStorage.rctGuide = on ? '1' : '0'; } catch (e) {} drawGuide(); }
+$('guideBtn').onclick = () => setGuide(!guideOn);
+addEventListener('keydown', e => { if (e.code === 'KeyG' && e.target.tagName !== 'INPUT') setGuide(!guideOn); });
+setGuide(guideOn);
+function drawGuide() {
+  const cv = $('guide'), r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  if (!guideOn || !driving) return;
+  const s = input.s, bend = s * W * 0.22;
+  g.lineWidth = Math.max(2, W / 360); g.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    const x0 = W / 2 + side * W * 0.2, xTop = W / 2 + side * W * 0.07;
+    const grad = g.createLinearGradient(0, H, 0, H * 0.52);
+    grad.addColorStop(0, 'rgba(255,194,51,.85)'); grad.addColorStop(1, 'rgba(255,194,51,0)');
+    g.strokeStyle = grad; g.setLineDash([W / 60, W / 90]);
+    g.beginPath(); g.moveTo(x0, H); g.quadraticCurveTo(x0 + bend * 0.25, H * 0.72, xTop + bend, H * 0.52); g.stroke();
+  }
+  g.setLineDash([]);
+  for (const f of [0.86, 0.72]) {                       // distance marks
+    const k = (H - H * f) / (H - H * 0.52), off = bend * k * k;
+    const half = (W * 0.2 - (W * 0.13) * k);
+    g.strokeStyle = `rgba(255,194,51,${0.55 - k * 0.3})`;
+    g.beginPath(); g.moveTo(W / 2 - half + off, H * f); g.lineTo(W / 2 + half + off, H * f); g.stroke();
+  }
+}
+addEventListener('resize', drawGuide);
+
 function tick() {
   if (document.hidden) return;          // tab in the background: stop sending, the car's failsafe stops it
-  input = readInputs(); meters();
+  input = readInputs(); meters(); drawGuide();
   send({ type: 'cmd', t: +input.t.toFixed(3), s: +input.s.toFixed(3) });
 }
 
@@ -399,7 +464,7 @@ function demoSend(o) {
   if (o.type === 'drive') {
     if (c.state === 'busy') return void ($('msg').textContent = 'Someone else is driving this car. Try again when their session ends.');
     if (o.code.toLowerCase() !== 'demo') return void ($('msg').textContent = 'That access code is not right. In the demo, use: demo');
-    setDriving(true); c.state = 'mine'; drawCars(); c.left = 300; $('timer').textContent = fmt(c.left);
+    setDriving(true); c.state = 'mine'; drawCars(); c.left = 1800; $('timer').textContent = fmt(c.left);
     $('carLine').textContent = 'You have the wheel. Drive with the keys, a controller or the pads on the video.';
     clearInterval(demoTimer); demoTimer = setInterval(() => { c.left--; $('timer').textContent = fmt(c.left); if (c.left <= 0) demoSend({ type: 'stop', ended: true }); }, 1000);
   } else if (o.type === 'stop') {
@@ -409,39 +474,54 @@ function demoSend(o) {
 }
 function stepSim(dt) {
   const s = sim;
-  if (s.busy) { s.t = 0.35 + 0.1 * Math.sin(performance.now() / 900); s.s = Math.sin(performance.now() / 1700) * 0.6; }
+  if (s.busy) { s.t = 0.5 + 0.2 * Math.sin(performance.now() / 900); s.s = Math.sin(performance.now() / 1700) * 0.5; }
   else if (!driving || performance.now() - (s.cmdAt || 0) > 300) { s.t = 0; }   // same failsafe as the real car
-  s.v += (s.t * 9 - s.v * 1.2) * dt;
-  s.h += s.s * s.v * 0.12 * dt;
+  s.v += (s.t * 2.2 - s.v * 2) * dt;                          // crawlers are slow: about 4 km/h flat out
+  s.h += s.s * s.v * 0.5 * dt;
   s.x += Math.sin(s.h) * s.v * dt; s.z += Math.cos(s.h) * s.v * dt;
+  const ground = (x, z) => 0.5 * Math.sin(z * 1.7 + 0.6 * Math.sin(x * 1.3)) + 0.35 * Math.sin(x * 2.1 + z * 0.7);
+  const f = ground(s.x + Math.sin(s.h) * 0.2, s.z + Math.cos(s.h) * 0.2) - ground(s.x - Math.sin(s.h) * 0.2, s.z - Math.cos(s.h) * 0.2);
+  const lr = ground(s.x + Math.cos(s.h) * 0.13, s.z - Math.sin(s.h) * 0.13) - ground(s.x - Math.cos(s.h) * 0.13, s.z + Math.sin(s.h) * 0.13);
+  s.pitch = (s.pitch || 0) + (Math.atan2(f * 0.35, 0.4) * 57.3 - (s.pitch || 0)) * Math.min(1, dt * 4);
+  s.roll = (s.roll || 0) + (Math.atan2(lr * 0.45, 0.26) * 57.3 - (s.roll || 0)) * Math.min(1, dt * 4);
+  s.tiltAt = (s.tiltAt || 0) + dt;
+  if (s.tiltAt > 0.1) { s.tiltAt = 0; showTilt(+s.pitch.toFixed(1), +s.roll.toFixed(1), 30); }
 }
-const TREES = Array.from({ length: 28 }, (_, i) => ({ a: i / 28 * Math.PI * 2 + (i % 3) * 0.07, h: 0.5 + ((i * 37) % 10) / 14 }));
+const ROCKS = (() => { let k = 7; const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: 160 }, () => ({ x: (r() - 0.5) * 16, z: r() * 60, w: 0.12 + r() ** 2 * 0.55, h: 0.35 + r() * 0.5, c: 120 + Math.floor(r() * 60) })); })();
 function drawSim() {
-  const cv = $('sim'), g = cv.getContext('2d'), W = cv.width, H = cv.height, hz = H * 0.42, s = sim;
-  const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, '#f4a25b'); sky.addColorStop(1, '#ffd9a6');
-  g.fillStyle = sky; g.fillRect(0, 0, W, hz);
-  const fov = 1.2;
-  for (const t of TREES) {                                    // tree line on the horizon turns with the car
-    let d = ((t.a - s.h) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-    if (Math.abs(d) > fov) continue;
-    const x = W / 2 + d / fov * W / 2, th = 70 * t.h;
-    g.fillStyle = '#2f4a32'; g.beginPath(); g.moveTo(x - th * 0.45, hz); g.lineTo(x, hz - th); g.lineTo(x + th * 0.45, hz); g.fill();
+  const cv = $('sim'), g = cv.getContext('2d'), W = cv.width, H = cv.height, s = sim;
+  const hz = H * (0.4 + (s.pitch || 0) / 160), fl = W * 0.6, camH = 0.22;
+  g.save(); g.translate(W / 2, H / 2); g.rotate(-(s.roll || 0) * Math.PI / 180 * 0.6); g.translate(-W / 2, -H / 2);
+  const sky = g.createLinearGradient(0, -H * 0.2, 0, hz); sky.addColorStop(0, '#2a2622'); sky.addColorStop(1, '#8a7a68');   // tent ceiling
+  g.fillStyle = sky; g.fillRect(-W * 0.3, -H * 0.3, W * 1.6, hz + H * 0.3);
+  for (let i = 0; i < 6; i++) { const x = ((i * 310 - s.h * 600) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2;
+    const l = g.createRadialGradient(x, hz * 0.25, 0, x, hz * 0.25, 90); l.addColorStop(0, 'rgba(255,240,215,.8)'); l.addColorStop(1, 'rgba(255,236,205,0)'); g.fillStyle = l; g.fillRect(x - 90, hz * 0.25 - 90, 180, 180); }
+  const dirt = g.createLinearGradient(0, hz, 0, H); dirt.addColorStop(0, '#8a6c50'); dirt.addColorStop(1, '#a9825c');
+  g.fillStyle = dirt; g.fillRect(-W * 0.3, hz, W * 1.6, H * 1.3 - hz);
+  const ch = Math.cos(s.h), sh = Math.sin(s.h), L = 60;
+  const vis = [];
+  for (const r of ROCKS) {
+    let dx = r.x - s.x, dz = ((r.z - s.z) % L + L) % L - 6;   // rocks repeat, so the course never ends
+    const rx = dx * ch - dz * sh, rz = dx * sh + dz * ch;
+    if (rz < 0.25 || rz > 14) continue;
+    vis.push([rz, rx, r]);
   }
-  g.fillStyle = '#6f8f45'; g.fillRect(0, hz, W, H - hz);
-  for (let i = 0; i < 40; i++) {                              // ground stripes rush past with speed
-    const z = i - (s.z * 2 % 1); if (z <= 0) continue;
-    const y = hz + (H - hz) * (1 / (1 + z * 0.35)) ** 1.2;
-    g.fillStyle = i % 2 ? 'rgba(201,164,106,.18)' : 'rgba(40,60,30,.12)';
-    g.fillRect(0, y, W, Math.max(2, 14 / (1 + z * 0.3)));
+  vis.sort((a, b) => b[0] - a[0]);
+  for (const [rz, rx, r] of vis) {
+    const X = W / 2 + rx / rz * fl, Y = hz + camH / rz * fl, w = r.w / rz * fl, h = r.w * r.h / rz * fl, fog = Math.min(1, rz / 14);
+    if (X + w < -W * 0.3 || X - w > W * 1.3) continue;
+    const c = r.c * (1 - fog * 0.3);
+    g.fillStyle = `rgb(${c},${c * 0.93},${c * 0.86})`;
+    g.beginPath(); g.ellipse(X, Y, w, h * 1.1, 0, Math.PI, 0); g.lineTo(X + w, Y + h * 0.2); g.lineTo(X - w, Y + h * 0.2); g.fill();
+    g.fillStyle = `rgba(255,244,228,${0.3 * (1 - fog)})`; g.beginPath(); g.ellipse(X - w * 0.2, Y - h * 0.6, w * 0.55, h * 0.35, 0, 0, Math.PI * 2); g.fill();
   }
-  const off = 0;                                              // dirt track
-  g.fillStyle = 'rgba(201,164,106,.55)'; g.beginPath();
-  g.moveTo(W / 2 - 30 + off - s.s * 40, hz); g.lineTo(W / 2 + 30 + off - s.s * 40, hz); g.lineTo(W * 0.85, H); g.lineTo(W * 0.15, H); g.fill();
-  g.fillStyle = '#16181a'; g.beginPath();                    // the car's own nose at the bottom of the shot
-  g.moveTo(W * 0.3, H); g.quadraticCurveTo(W / 2, H * 0.83, W * 0.7, H); g.fill();
-  g.fillStyle = '#ff7a1a'; g.fillRect(W / 2 - 3, H * 0.875, 6, H * 0.125);
-  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(W - 230, H - 64, 210, 44);
-  g.fillStyle = '#fff'; g.font = '600 26px Inter, sans-serif'; g.fillText(`${Math.abs(s.v * 3.6).toFixed(0)} km/h`, W - 210, H - 32);
+  g.restore();
+  g.fillStyle = '#b8401d'; g.beginPath();                    // the truck's hood at the bottom of the shot
+  g.moveTo(W * 0.2, H); g.lineTo(W * 0.32, H * 0.86); g.lineTo(W * 0.68, H * 0.86); g.lineTo(W * 0.8, H); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(W * 0.36, H * 0.875, W * 0.28, H * 0.012);
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(24, 150, 180, 44);
+  g.fillStyle = '#fff'; g.font = '600 26px Inter, sans-serif'; g.fillText(`${Math.abs(s.v * 3.6).toFixed(1)} km/h`, 42, 182);
 }
 
 loadCars();

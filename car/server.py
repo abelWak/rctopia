@@ -11,7 +11,7 @@ The camera video is served by MediaMTX (see mediamtx.yml) and the page plays it 
 
 Run without hardware (for testing on a laptop):  python3 server.py --simulate
 """
-import argparse, asyncio, json, os, secrets, time
+import argparse, asyncio, json, math, os, secrets, time
 from aiohttp import web, WSMsgType
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,13 +20,19 @@ DEFAULTS = {
     "access_code": "",            # drivers must enter this; set it in config.json
     "port": 8000,
     "video_url": "",              # blank: same host as this page, port 8889, path /car/whep
-    "session_minutes": 5,         # how long one driver keeps the car
+    "session_minutes": 30,        # how long one driver keeps the car
     "failsafe_ms": 300,
     "steer_channel": 0, "esc_channel": 1,
     "steer_center_us": 1500, "steer_range_us": 400, "steer_invert": False,
     "esc_neutral_us": 1500, "esc_range_us": 500, "esc_invert": False,
-    "max_forward": 0.5,           # 0..1 share of full throttle allowed; start low
-    "max_reverse": 0.4,
+    "max_forward": 0.4,           # 0..1 share of full throttle allowed; crawling needs little
+    "max_reverse": 0.35,
+    # optional tilt sensor (MPU-6050 on the same I2C wires as the PCA9685)
+    "tilt_sensor": "auto",        # "auto": use it if found; "off": never
+    "tilt_warn_deg": 30,          # the driver's gauge turns red past this lean
+    "tilt_pitch_offset": 0.0, "tilt_roll_offset": 0.0,   # set by: python3 server.py --level
+    "tilt_swap_axes": False,      # sensor mounted sideways
+    "tilt_invert_pitch": False, "tilt_invert_roll": False,
 }
 
 
@@ -38,16 +44,20 @@ def load_config(path):
     return cfg
 
 
+def open_i2c():
+    import board, busio
+    return busio.I2C(board.SCL, board.SDA)
+
+
 class Outputs:
     """Turns steering/throttle (-1..1) into servo pulses."""
 
-    def __init__(self, cfg, simulate):
+    def __init__(self, cfg, simulate, i2c=None):
         self.cfg, self.simulate, self.last = cfg, simulate, (0.0, 0.0)
         self.pca = None
         if not simulate:
-            import board, busio
             from adafruit_pca9685 import PCA9685
-            self.pca = PCA9685(busio.I2C(board.SCL, board.SDA))
+            self.pca = PCA9685(i2c)
             self.pca.frequency = 50
         self.set(0.0, 0.0)
 
@@ -70,9 +80,47 @@ class Outputs:
         self.set(0.0, 0.0)
 
 
+class Tilt:
+    """How far the truck leans, from an MPU-6050 accelerometer. Degrees: pitch + is nose up, roll + is left side up."""
+
+    def __init__(self, cfg, simulate, i2c=None):
+        self.cfg, self.simulate, self.sensor, self.p, self.r = cfg, simulate, None, 0.0, 0.0
+        if simulate or cfg["tilt_sensor"] == "off":
+            return
+        try:
+            import adafruit_mpu6050
+            self.sensor = adafruit_mpu6050.MPU6050(i2c)
+        except Exception as e:              # no sensor fitted: the gauge just stays hidden
+            print("tilt sensor not found:", e)
+
+    @property
+    def available(self):
+        return self.simulate or self.sensor is not None
+
+    def raw(self):
+        ax, ay, az = self.sensor.acceleration
+        if self.cfg["tilt_swap_axes"]:
+            ax, ay = ay, -ax
+        p = math.degrees(math.atan2(ax, math.hypot(ay, az)))
+        r = math.degrees(math.atan2(ay, az))
+        if self.cfg["tilt_invert_pitch"]: p = -p
+        if self.cfg["tilt_invert_roll"]: r = -r
+        return p, r
+
+    def read(self):
+        if self.simulate:                   # gentle rocking, so the page can be tested without hardware
+            t = time.time()
+            p, r = 12 * math.sin(t / 3), 18 * math.sin(t / 2.2)
+        else:
+            p, r = self.raw()
+            p -= self.cfg["tilt_pitch_offset"]; r -= self.cfg["tilt_roll_offset"]
+        self.p += (p - self.p) * 0.35; self.r += (r - self.r) * 0.35     # smooth out bumps
+        return round(self.p, 1), round(self.r, 1)
+
+
 class Car:
-    def __init__(self, cfg, outputs):
-        self.cfg, self.out = cfg, outputs
+    def __init__(self, cfg, outputs, tilt=None):
+        self.cfg, self.out, self.tilt = cfg, outputs, tilt
         self.driver = None          # websocket of the current driver
         self.driver_until = 0.0
         self.last_cmd = 0.0
@@ -101,6 +149,24 @@ class Car:
             except Exception:
                 pass
         await self.broadcast()
+
+    async def telemetry(self):          # tilt to every viewer, 10 times a second
+        if not (self.tilt and self.tilt.available):
+            return
+        while True:
+            await asyncio.sleep(0.1)
+            if not self.clients:
+                continue
+            try:
+                p, r = self.tilt.read()
+            except Exception:
+                continue
+            msg = {"type": "tilt", "p": p, "r": r, "warn": self.cfg["tilt_warn_deg"]}
+            for ws in list(self.clients):
+                try:
+                    await ws.send_json(msg)
+                except Exception:
+                    pass
 
     async def watchdog(self):
         stopped = True
@@ -181,7 +247,8 @@ async def debug_handler(request):   # simulate mode only: lets tests see the out
 
 def make_app(cfg, simulate):
     app = web.Application()
-    app["car"] = Car(cfg, Outputs(cfg, simulate))
+    i2c = None if simulate else open_i2c()
+    app["car"] = Car(cfg, Outputs(cfg, simulate, i2c), Tilt(cfg, simulate, i2c))
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/config", config_handler)
     app.router.add_get("/status", status_handler)
@@ -199,9 +266,10 @@ def make_app(cfg, simulate):
 
     async def start(app):
         app["wd"] = asyncio.create_task(app["car"].watchdog())
+        app["tm"] = asyncio.create_task(app["car"].telemetry())
 
     async def cleanup(app):
-        app["wd"].cancel(); app["car"].out.stop()
+        app["wd"].cancel(); app["tm"].cancel(); app["car"].out.stop()
 
     app.on_startup.append(start)
     app.on_cleanup.append(cleanup)
@@ -212,8 +280,18 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=os.path.join(HERE, "config.json"))
     ap.add_argument("--simulate", action="store_true", help="no hardware; print nothing, expose /debug")
+    ap.add_argument("--level", action="store_true", help="truck on flat ground: save the tilt sensor's zero to config.json")
     a = ap.parse_args()
     cfg = load_config(a.config)
+    if a.level:
+        t = Tilt(cfg, False, open_i2c())
+        if not t.sensor:
+            raise SystemExit("No tilt sensor found. Check its four wires.")
+        ps, rs = zip(*[(t.raw(), time.sleep(0.02))[0] for _ in range(50)])
+        saved = json.load(open(a.config)) if os.path.exists(a.config) else {}
+        saved["tilt_pitch_offset"], saved["tilt_roll_offset"] = round(sum(ps) / 50, 2), round(sum(rs) / 50, 2)
+        json.dump(saved, open(a.config, "w"), indent=2)
+        raise SystemExit(f"Saved: pitch offset {saved['tilt_pitch_offset']}°, roll offset {saved['tilt_roll_offset']}°. Restart with: sudo systemctl restart rctopia-car")
     if not cfg["access_code"]:
         raise SystemExit("Set access_code in config.json first.")
     web.run_app(make_app(cfg, a.simulate), port=int(cfg["port"]))

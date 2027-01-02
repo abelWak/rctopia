@@ -3,7 +3,7 @@
   "access_code": "change-me",
   "port": 8000,
   "video_url": "",
-  "session_minutes": 5,
+  "session_minutes": 30,
   "failsafe_ms": 300,
   "steer_channel": 0,
   "esc_channel": 1,
@@ -13,6 +13,13 @@
   "esc_neutral_us": 1500,
   "esc_range_us": 500,
   "esc_invert": false,
-  "max_forward": 0.5,
-  "max_reverse": 0.4
+  "max_forward": 0.4,
+  "max_reverse": 0.35,
+  "tilt_sensor": "auto",
+  "tilt_warn_deg": 30,
+  "tilt_pitch_offset": 0.0,
+  "tilt_roll_offset": 0.0,
+  "tilt_swap_axes": false,
+  "tilt_invert_pitch": false,
+  "tilt_invert_roll": false
 }

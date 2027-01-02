@@ -7,7 +7,7 @@ What it does:
 - **Live video** from the car over WebRTC (the same low-delay technology as video calls).
 - **Controls:** keyboard (W A S D or arrows), an Xbox/PlayStation controller plugged into the driver's computer, or two touch pads on a phone (left: throttle, right: steering).
 - **Access code**, so only people you invite can drive. Everyone else can watch.
-- **Timed sessions** (5 minutes by default). When the time is up, the next person can drive.
+- **Timed sessions** (30 minutes by default). When the time is up, the next person can drive.
 - **Failsafe:** if the driver's connection drops, their tab closes or their phone freezes, the car stops within 0.3 seconds.
 - **Delay readout** in the corner, so you can see how responsive it is from different places.
 - **Speed limit** (50% forward, 40% reverse to start), set in `config.json`.
@@ -37,6 +37,7 @@ Open `http://<pi-address>:8000` to get the RCTopia garage:
 | 5 V 3 A step-down (buck) converter | Powers the Pi from the car battery. | $10 |
 | microSD card (32 GB) | | $10 |
 | Wires, mounting tape, a camera mount | | $10 |
+| MPU-6050 tilt sensor board (optional) | Shows drivers how far the truck leans, so they can ease off before it rolls. Without it, the tilt gauge stays hidden. | $3–8 |
 
 ## Wiring
 
@@ -54,6 +55,9 @@ PCA9685   ◄──►  Raspberry Pi
   SCL     ──    SCL   (pin 5)
 
 Camera ribbon ──► Pi camera connector
+
+MPU-6050 (optional) shares the same four Pi pins as the PCA9685:
+  VCC ── 3.3V   GND ── GND   SDA ── SDA   SCL ── SCL
 ```
 - Unplug the ESC and servo from the car's radio receiver and plug them into the PCA9685 instead.
 - Don't connect anything to the PCA9685's green V+ screw terminal. The ESC powers the servo rail.
@@ -80,6 +84,9 @@ Camera ribbon ──► Pi camera connector
    - **Wheels not straight?** Adjust `steer_center_us`.
 4. Close the browser tab while holding throttle. The wheels must stop within half a second.
 5. Many ESCs need *brake, release, then reverse* before they go backwards. That's normal.
+6. **Tilt sensor (if fitted):** mount it flat, arrow pointing to the front. Put the truck on level ground and run `cd ~/rctopia-car && .venv/bin/python server.py --level`, then `sudo systemctl restart rctopia-car`. Tip the truck by hand: the gauge on the video should lean the same way. If it's backwards, set `tilt_invert_roll` or `tilt_invert_pitch`; if it's mounted sideways, set `tilt_swap_axes`. The gauge turns red past `tilt_warn_deg` (30° by default).
+
+Speed is limited to 40% forward and 35% reverse by default (`max_forward`, `max_reverse`), which suits crawling.
 
 ## Drive it from anywhere (for testing)
 
