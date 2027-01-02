@@ -3,6 +3,6 @@
 // Both values are public by design (the publishable/anon key only allows what your
 // security rules allow), so it is fine to keep them in this file.
 window.RCTOPIA = {
-  supabaseUrl: "",   // e.g. "https://abcdefghijkl.supabase.co"
-  supabaseKey: "",   // the "publishable" (anon) key. Never the service_role key.
+  supabaseUrl: "https://hdhgcmmowkmmxgcikrqy.supabase.co",   // e.g. "https://abcdefghijkl.supabase.co"
+  supabaseKey: "sb_publishable_tmF_md-bEqegPRgVAlvaqQ_NqXpS3V5",   // the "publishable" (anon) key. Never the service_role key.
 };
