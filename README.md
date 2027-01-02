@@ -33,13 +33,47 @@ Open `http://<pi-address>:8000` to get the RCTopia garage:
 | 1:10 RC car with a standard ESC and steering servo | Any hobby-grade car with 3-wire servo plugs (e.g. Traxxas, Arrma, Redcat). A brushed or sensored ESC with reverse. | $250–500 |
 | Raspberry Pi 4 (2 GB) or Raspberry Pi Zero 2 W | **Not a Pi 5**: it has no hardware video encoder, so video uses more power and runs hotter. | $15–55 |
 | Raspberry Pi Camera Module 3 **Wide** | Wide angle makes driving much easier. | $35 |
-| PCA9685 16-channel servo board | Sends the steering and throttle signals. | $10 |
+| Raspberry Pi Pico (or a PCA9685 16-channel servo board) | Sends the steering and throttle signals. The Pico is the default: it plugs into the Pi by USB and stops the truck on its own if the Pi freezes. | $5–10 |
+| 2 servo extension leads and a few female-to-female jumper wires | For the Pico wiring, so nothing on the truck has to be cut. | $5 |
 | 5 V 3 A step-down (buck) converter | Powers the Pi from the car battery. | $10 |
 | microSD card (32 GB) | | $10 |
 | Wires, mounting tape, a camera mount | | $10 |
 | MPU-6050 tilt sensor board (optional) | Shows drivers how far the truck leans, so they can ease off before it rolls. Without it, the tilt gauge stays hidden. | $3–8 |
 
-## Wiring
+## Wiring (Raspberry Pi Pico, the default)
+
+This is the wiring for the Traxxas TRX-4 Sport, which has just two servo plugs: the steering servo and the speed control (ESC). Other trucks with standard 3-wire plugs are the same.
+
+```
+Car battery ──► ESC ──► motor
+     │           3-wire plug: white ─────────────► Pico GP1 (pin 2)
+     │                        black ─────────────► Pico GND (pin 3)
+     │                        red ───┐
+     │          Steering servo plug: │
+     │                        red ───┘ (join the two reds; nothing else)
+     │                        white ─────────────► Pico GP0 (pin 1)
+     │                        black ─────────────► Pico GND (pin 3)
+     └──► buck converter (5 V) ──► Pi 5V and GND pins
+
+Pico micro-USB ──► any Pi USB port (this powers the Pico and carries the commands)
+Camera ribbon  ──► Pi camera connector
+MPU-6050 (optional) ──► Pi pins: VCC ── 3.3V (pin 1), GND ── GND (pin 6), SDA ── SDA (pin 3), SCL ── SCL (pin 5)
+```
+- Unplug the ESC and steering servo from the truck's radio receiver. The receiver isn't used.
+- **Never connect a red wire to the Pico.** The ESC's red wire carries about 6 V for the servo, and the Pico takes at most 5.5 V.
+- Both black wires go to the Pico's GND pin, so all grounds are shared.
+- Use a USB *data* cable. Some cheap cables only carry power, and the Pi won't see the Pico.
+
+### Put the program on the Pico (once)
+
+1. Hold the Pico's **BOOTSEL** button while plugging it into a computer. It appears as a drive called `RPI-RP2`.
+2. Download MicroPython for the Pico from micropython.org (Raspberry Pi Pico, or Pico W if yours has Wi-Fi) and drag the `.uf2` file onto that drive. The Pico restarts.
+3. Install **Thonny** (thonny.org), open `pico/main.py` from this repo, and use **File → Save as → Raspberry Pi Pico**, saved as `main.py`.
+4. Unplug it and plug it into the Pi. It runs by itself from then on: its light stays off while it waits and blinks while someone drives.
+
+## Wiring (PCA9685 board instead of a Pico)
+
+Set `"driver": "pca9685"` in `config.json`.
 
 ```
 Car battery ──► ESC ──► motor
@@ -75,14 +109,15 @@ MPU-6050 (optional) shares the same four Pi pins as the PCA9685:
 
 ## First drive (do this with the wheels off the ground)
 
-1. Put the car on a box so the wheels spin freely, then turn on the ESC.
+1. Put the car on a box so the wheels spin freely. Turn on the Pi first (with the Pico plugged in), then the ESC: the ESC only arms when it sees the neutral signal at power-on.
+   On a Traxxas ESC, check it's in **Sport mode**. Racing mode has no reverse, and Training mode halves the power.
 2. Open `http://<pi-address>:8000` on a phone or computer on the same Wi-Fi, enter the code and press **Start driving**.
 3. Check the directions:
    - **Steering backwards?** Set `"steer_invert": true` in `config.json`.
    - **Throttle backwards?** Set `"esc_invert": true`.
    - **Car creeps when nothing is pressed?** Adjust `esc_neutral_us` (try 1490 or 1510), or run the ESC's own calibration with the car at neutral.
    - **Wheels not straight?** Adjust `steer_center_us`.
-4. Close the browser tab while holding throttle. The wheels must stop within half a second.
+4. Close the browser tab while holding throttle. The wheels must stop within half a second. With a Pico, also try pulling its USB cable while holding throttle: the wheels must stop. If they keep turning, switch the ESC off and don't drive until that's fixed.
 5. Many ESCs need *brake, release, then reverse* before they go backwards. That's normal.
 6. **Tilt sensor (if fitted):** mount it flat, arrow pointing to the front. Put the truck on level ground and run `cd ~/rctopia-car && .venv/bin/python server.py --level`, then `sudo systemctl restart rctopia-car`. Tip the truck by hand: the gauge on the video should lean the same way. If it's backwards, set `tilt_invert_roll` or `tilt_invert_pitch`; if it's mounted sideways, set `tilt_swap_axes`. The gauge turns red past `tilt_warn_deg` (30° by default).
 
@@ -109,7 +144,8 @@ Open http://localhost:8000. There's no video without the camera. `http://localho
 
 ## Files
 
-- `car/server.py`: control server (controls, sessions, failsafe, PCA9685 output).
+- `car/server.py`: control server (controls, sessions, failsafe, output to the Pico or a PCA9685).
+- `pico/main.py`: the Pico's program. It turns the Pi's commands into servo pulses, and goes to neutral by itself if commands stop for half a second.
 - `car/static/index.html`: the garage and driving page.
 - `car/static/cars.example.json`: example list of cars for the garage.
 - `car/mediamtx.yml`: camera settings (720p, 30 fps, about 2.5 Mbps).

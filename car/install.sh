@@ -14,7 +14,7 @@ sudo raspi-config nonint do_i2c 0 || true          # turn on I2C for the PCA9685
 echo "== Python packages"
 python3 -m venv "$DIR/.venv"
 "$DIR/.venv/bin/pip" install -q --upgrade pip
-"$DIR/.venv/bin/pip" install -q aiohttp adafruit-circuitpython-pca9685 adafruit-circuitpython-mpu6050
+"$DIR/.venv/bin/pip" install -q aiohttp pyserial adafruit-circuitpython-pca9685 adafruit-circuitpython-mpu6050
 
 echo "== MediaMTX (camera video)"
 case "$(uname -m)" in
@@ -70,7 +70,7 @@ RestartSec=2
 [Install]
 WantedBy=multi-user.target
 UNIT
-sudo usermod -aG i2c,video "$USER_NAME" || true
+sudo usermod -aG i2c,video,dialout "$USER_NAME" || true
 sudo systemctl daemon-reload
 sudo systemctl enable --now rctopia-video rctopia-car
 sleep 2

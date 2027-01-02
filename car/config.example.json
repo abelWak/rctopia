@@ -5,6 +5,8 @@
   "video_url": "",
   "session_minutes": 30,
   "failsafe_ms": 300,
+  "driver": "pico",
+  "pico_port": "auto",
   "steer_channel": 0,
   "esc_channel": 1,
   "steer_center_us": 1500,

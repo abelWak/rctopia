@@ -22,12 +22,14 @@ DEFAULTS = {
     "video_url": "",              # blank: same host as this page, port 8889, path /car/whep
     "session_minutes": 30,        # how long one driver keeps the car
     "failsafe_ms": 300,
-    "steer_channel": 0, "esc_channel": 1,
+    "driver": "pico",             # "pico": Raspberry Pi Pico on USB; "pca9685": PCA9685 board on I2C
+    "pico_port": "auto",          # "auto" finds it; or e.g. "/dev/ttyACM0"
+    "steer_channel": 0, "esc_channel": 1,   # PCA9685 only (the Pico always uses GP0 steering, GP1 speed control)
     "steer_center_us": 1500, "steer_range_us": 400, "steer_invert": False,
     "esc_neutral_us": 1500, "esc_range_us": 500, "esc_invert": False,
     "max_forward": 0.4,           # 0..1 share of full throttle allowed; crawling needs little
     "max_reverse": 0.35,
-    # optional tilt sensor (MPU-6050 on the same I2C wires as the PCA9685)
+    # optional tilt sensor (MPU-6050 on the Pi's I2C pins)
     "tilt_sensor": "auto",        # "auto": use it if found; "off": never
     "tilt_warn_deg": 30,          # the driver's gauge turns red past this lean
     "tilt_pitch_offset": 0.0, "tilt_roll_offset": 0.0,   # set by: python3 server.py --level
@@ -49,17 +51,48 @@ def open_i2c():
     return busio.I2C(board.SCL, board.SDA)
 
 
+def find_pico(port):
+    """The Pico's USB serial port: the configured one, or the first MicroPython board plugged in."""
+    if port and port != "auto":
+        return port
+    import glob
+    found = sorted(glob.glob("/dev/serial/by-id/*MicroPython*")) or sorted(glob.glob("/dev/ttyACM*"))
+    if not found:
+        raise SystemExit("No Pico found. Plug it into the Pi with a USB data cable, or set pico_port in config.json.")
+    return found[0]
+
+
 class Outputs:
-    """Turns steering/throttle (-1..1) into servo pulses."""
+    """Turns steering/throttle (-1..1) into servo pulses, through a Pico (over USB) or a PCA9685 board (over I2C)."""
 
     def __init__(self, cfg, simulate, i2c=None):
         self.cfg, self.simulate, self.last = cfg, simulate, (0.0, 0.0)
-        self.pca = None
+        self.pca = self.pico = None
+        self.us = [1500, 1500]                  # steering, throttle pulse widths now being sent
         if not simulate:
-            from adafruit_pca9685 import PCA9685
-            self.pca = PCA9685(i2c)
-            self.pca.frequency = 50
+            if cfg["driver"] == "pico":
+                import serial, threading
+                self.pico = serial.Serial(find_pico(cfg["pico_port"]), 115200, timeout=0, write_timeout=0.2)
+                self.lock = threading.Lock()
+                # keep repeating the latest command: if the Pi stops, the Pico goes to neutral on its own after 0.5 s
+                threading.Thread(target=self._heartbeat, daemon=True).start()
+            else:
+                from adafruit_pca9685 import PCA9685
+                self.pca = PCA9685(i2c)
+                self.pca.frequency = 50
         self.set(0.0, 0.0)
+
+    def _send(self):
+        with self.lock:
+            try:
+                self.pico.write(b"P %d %d\n" % (round(self.us[0]), round(self.us[1])))
+            except Exception as e:                # unplugged or busy; the Pico stops the truck by itself
+                print("pico write failed:", e)
+
+    def _heartbeat(self):
+        while True:
+            time.sleep(0.1)
+            self._send()
 
     def _pulse(self, ch, us):
         if self.pca:
@@ -72,8 +105,12 @@ class Outputs:
         throttle = throttle * (c["max_forward"] if throttle > 0 else c["max_reverse"])
         if c["steer_invert"]: steer = -steer
         if c["esc_invert"]: throttle = -throttle
-        self._pulse(c["steer_channel"], c["steer_center_us"] + steer * c["steer_range_us"] / 2)
-        self._pulse(c["esc_channel"], c["esc_neutral_us"] + throttle * c["esc_range_us"])
+        self.us = [c["steer_center_us"] + steer * c["steer_range_us"] / 2, c["esc_neutral_us"] + throttle * c["esc_range_us"]]
+        if self.pico:
+            self._send()
+        else:
+            self._pulse(c["steer_channel"], self.us[0])
+            self._pulse(c["esc_channel"], self.us[1])
         self.last = (round(steer, 3), round(throttle, 3))
 
     def stop(self):
@@ -247,7 +284,14 @@ async def debug_handler(request):   # simulate mode only: lets tests see the out
 
 def make_app(cfg, simulate):
     app = web.Application()
-    i2c = None if simulate else open_i2c()
+    i2c = None
+    if not simulate and (cfg["driver"] != "pico" or cfg["tilt_sensor"] != "off"):
+        try:
+            i2c = open_i2c()
+        except Exception as e:
+            if cfg["driver"] != "pico":
+                raise
+            print("I2C not available, so no tilt sensor:", e)
     app["car"] = Car(cfg, Outputs(cfg, simulate, i2c), Tilt(cfg, simulate, i2c))
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/config", config_handler)
