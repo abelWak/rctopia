@@ -121,8 +121,11 @@ Open http://localhost:8000. There's no video without the camera. `http://localho
 The public website lives in `docs/`. It is plain HTML with no build step, so GitHub Pages can host it for free.
 
 - `docs/index.html`: the front page, with the moving crawler, the fleet, videos, pricing, questions, and account sign-up and log-in.
-- `docs/cars.json`: the fleet. Edit names, zones, colors and descriptions here. Remove `"sample": true` once the real trucks are listed, and the "sample fleet" note goes away.
-- `docs/videos.json`: the recorded videos. For each one, set `src` to a YouTube link (easiest) or to an `.mp4` file you put in `docs/videos/`, and optionally `poster` to a picture. Videos without a `src` show as "Coming soon".
+- `docs/account.html`: the log-in page, and each member's account (details, trucks on their list, password).
+- `docs/admin.html`: the admin page (admins only): sign-up numbers, members, and editing the fleet and videos.
+- `sql/setup.sql`: the database tables and security rules for accounts, the fleet and videos.
+- `docs/cars.json`: the fleet, used until the database is set up. After that, edit the fleet on the admin page. Edit names, zones, colors and descriptions here. Remove `"sample": true` once the real trucks are listed, and the "sample fleet" note goes away.
+- `docs/videos.json`: the recorded videos, used until the database is set up (then use the admin page). For each one, set `src` to a YouTube link (easiest) or to an `.mp4` file you put in `docs/videos/`, and optionally `poster` to a picture. Videos without a `src` show as "Coming soon".
 - `docs/config.js`: your Supabase project URL and publishable key, for accounts.
 - `docs/CNAME`: tells GitHub Pages to answer for rctopia.com.
 
@@ -138,7 +141,13 @@ The public website lives in `docs/`. It is plain HTML with no build step, so Git
 
 1. Create a free project at supabase.com (a separate one from Rydino).
 2. In **Project Settings → API**, copy the Project URL and the **publishable** (anon) key into `docs/config.js`. Never use the `service_role` key here.
-3. In **Authentication → URL Configuration**, set the Site URL to `https://rctopia.com` and add `https://rctopia.com` and `https://www.rctopia.com` to the Redirect URLs.
-4. Sign-ups then appear under **Authentication → Users**, with each person's name, country and the trucks they asked to be notified about.
+3. In **Authentication → URL Configuration**, set the Site URL to `https://rctopia.com` and add `https://rctopia.com/**` and `https://www.rctopia.com/**` to the Redirect URLs.
+4. In the **SQL Editor**, click **New query**, paste all of `sql/setup.sql`, and click **Run**. It creates the member, fleet and video tables, their security rules, and the starting fleet. It's safe to run again.
+5. On the website, create your own account and confirm it from the email.
+6. Back in the SQL Editor, make yourself the admin (use your own email):
+   ```sql
+   update public.profiles set role = 'admin' where email = 'you@example.com';
+   ```
+7. Open `https://rctopia.com/admin.html`. You can now see sign-ups, download the member list, make other people admins, and edit the fleet and videos. Changes show on the site straight away.
 
 Supabase's built-in email sender only sends a few emails an hour. Before you announce the site, connect your own email sender under **Authentication → Emails → SMTP Settings** (for example Resend or Postmark).

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your account · RCTopia</title>
+<meta name="description" content="Log in to RCTopia or create an account to drive real RC rock crawlers from anywhere.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6ede0,#15110e);--card:light-dark(#fffaf3,#211a16);--ink:light-dark(#2a1812,#f4ebe1);--mut:light-dark(#6e5a4e,#b9a697);--line:light-dark(#e2d2bc,#35291f);--rock:#b4532a;--lime:#c8f03c;--limeInk:#1d2608;--ok:light-dark(#2f7a3a,#8fdc8f);--bad:light-dark(#b42318,#ff8a7a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+h1,h2,.logo{font-family:"Barlow Condensed",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+a{color:inherit}
+button,input,select{font:inherit}
+button{min-height:46px;border-radius:12px;border:0;padding:0 18px;font-weight:600;cursor:pointer;background:var(--lime);color:var(--limeInk)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.link{background:none;min-height:36px;padding:0;color:var(--mut);text-decoration:underline;font-weight:500}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.nav{border-bottom:1px solid var(--line)}
+.nav .in{max-width:1000px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px;min-height:64px}
+.logo{font-size:30px;text-decoration:none}.logo b{color:var(--rock)}
+.nav .grow{flex:1}.nav a.back{color:var(--mut);text-decoration:none;font-weight:500}
+main{max-width:1000px;margin:0 auto;padding:32px 20px 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.auth{max-width:440px;margin:0 auto}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:20px}
+.tabs button{background:transparent;color:var(--mut);min-height:40px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+h1{font-size:40px}h2{font-size:28px;margin-bottom:6px}
+.sub{color:var(--mut);margin:4px 0 18px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input,select{width:100%;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+form .go{width:100%;margin-top:20px}
+.msg{min-height:24px;margin:12px 0 0;font-size:14px;color:var(--ok)}.msg.err{color:var(--bad)}
+.hide{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px}
+.hello{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.hello .av{width:56px;height:56px;border-radius:50%;background:var(--rock);color:#fff;display:grid;place-items:center;font:700 26px "Barlow Condensed",sans-serif}
+.hello .grow{flex:1}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--lime);color:var(--limeInk)}
+.trucks{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.trucks span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px;font-size:14px}
+.trucks button{min-height:28px;padding:0 9px;border-radius:99px;background:transparent;color:var(--mut);font-size:13px}
+.empty{color:var(--mut);font-size:15px}
+.note{color:var(--mut);font-size:14px;margin:6px 0 0}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}h1{font-size:32px}main{padding-top:20px}.card{padding:20px}}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="in"><a class="logo" href="./">RC<b>Topia</b></a><span class="grow"></span><a class="back" href="./">Back to the site</a></div></nav>
+
+<main>
+  <p class="msg err hide" id="notReady" role="status">Accounts open very soon. Please check back in a few days.</p>
+
+  <!-- logged out -->
+  <section class="auth card hide" id="authBox">
+    <div class="tabs" role="tablist" id="tabs">
+      <button type="button" role="tab" id="tabLogin" aria-selected="true">Log in</button>
+      <button type="button" role="tab" id="tabJoin" aria-selected="false">Create account</button>
+    </div>
+    <form id="loginForm">
+      <h1>Welcome back</h1>
+      <p class="sub">Log in to your RCTopia account.</p>
+      <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="email" required>
+      <label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password" required>
+      <button class="go" type="submit">Log in</button>
+      <button class="link" type="button" id="forgotBtn">Forgot your password?</button>
+      <p class="msg" id="loginMsg" role="status"></p>
+    </form>
+    <form id="joinForm" class="hide">
+      <h1>Join RCTopia</h1>
+      <p class="sub">Free to join. We'll email you when live driving opens.</p>
+      <label for="jName">Your name</label><input id="jName" autocomplete="name" required maxlength="60">
+      <label for="jEmail">Email</label><input id="jEmail" type="email" autocomplete="email" required>
+      <label for="jPass">Password</label><input id="jPass" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+      <label for="jCountry">Country</label><select id="jCountry"></select>
+      <button class="go" type="submit">Create account</button>
+      <p class="msg" id="joinMsg" role="status"></p>
+    </form>
+    <form id="resetForm" class="hide">
+      <h1>Choose a new password</h1>
+      <p class="sub">Enter a new password for your account.</p>
+      <label for="rPass">New password</label><input id="rPass" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="go" type="submit">Save password</button>
+      <p class="msg" id="resetMsg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- logged in -->
+  <section class="hide" id="acctBox">
+    <div class="hello">
+      <div class="av" id="av" aria-hidden="true"></div>
+      <div class="grow"><h1 id="hi">Your account</h1><span class="note" id="since"></span></div>
+      <a class="pill hide" id="adminLink" href="admin.html">Open admin</a>
+      <button class="ghost" type="button" id="logoutBtn">Log out</button>
+    </div>
+    <div class="grid">
+      <form class="card" id="profileForm">
+        <h2>Your details</h2>
+        <p class="sub">How we greet you, and where you're driving from.</p>
+        <label for="pName">Name</label><input id="pName" autocomplete="name" required maxlength="60">
+        <label for="pCountry">Country</label><select id="pCountry"></select>
+        <label for="pEmail">Email</label><input id="pEmail" type="email" autocomplete="email" required>
+        <p class="note">If you change your email, we'll send a link to the new address to confirm it.</p>
+        <button class="go" type="submit">Save details</button>
+        <p class="msg" id="profileMsg" role="status"></p>
+      </form>
+      <div style="display:grid;gap:20px;align-content:start">
+        <section class="card">
+          <h2>Trucks on your list</h2>
+          <p class="sub">We'll email you when these open for driving.</p>
+          <div class="trucks" id="trucks"></div>
+          <a href="./#fleet">Browse the fleet</a>
+        </section>
+        <form class="card" id="passForm">
+          <h2>Change password</h2>
+          <label for="nPass">New password</label><input id="nPass" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters">
+          <button class="go" type="submit">Change password</button>
+          <p class="msg" id="passMsg" role="status"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COUNTRIES = ['United States', 'Canada', 'Mexico', 'United Kingdom', 'Germany', 'France', 'Spain', 'Netherlands', 'Brazil', 'Australia', 'Other'];
+for (const s of [$('jCountry'), $('pCountry')]) s.innerHTML = COUNTRIES.map(c => `<option>${c}</option>`).join('');
+
+const cfg = window.RCTOPIA || {};
+const sb = cfg.supabaseUrl && cfg.supabaseKey && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+const here = location.origin + location.pathname;
+let user = null, cars = [], recovering = false;
+
+function say(id, text, bad) { $(id).textContent = text; $(id).className = 'msg' + (bad ? ' err' : ''); }
+function friendly(e) {
+  const m = String(e && e.message || e);
+  if (/already registered|already exists/i.test(m)) return 'There is already an account with this email. Try logging in.';
+  if (/invalid login/i.test(m)) return 'That email and password don\'t match an account.';
+  if (/email not confirmed/i.test(m)) return 'Please confirm your email first: check your inbox for the link we sent.';
+  if (/same.*password|different from the old/i.test(m)) return 'Please choose a password you haven\'t used here before.';
+  if (/password/i.test(m) && /characters|short|weak/i.test(m)) return 'Please choose a longer password (at least 8 characters).';
+  if (/rate limit|too many/i.test(m)) return 'Too many tries. Please wait a minute and try again.';
+  return 'Something went wrong. Please try again.';
+}
+async function run(form, fn) {
+  const b = form.querySelector('.go'); b.disabled = true;
+  try { await fn(); } finally { b.disabled = false; }
+}
+
+// ---------- logged out ----------
+function show(which) {
+  for (const [k, f] of [['login', 'loginForm'], ['join', 'joinForm'], ['reset', 'resetForm']]) $(f).classList.toggle('hide', k !== which);
+  $('tabLogin').setAttribute('aria-selected', String(which === 'login'));
+  $('tabJoin').setAttribute('aria-selected', String(which === 'join'));
+  $('tabs').classList.toggle('hide', which === 'reset');
+  $('authBox').classList.remove('hide'); $('acctBox').classList.add('hide');
+  document.title = (which === 'join' ? 'Create account' : which === 'reset' ? 'New password' : 'Log in') + ' · RCTopia';
+}
+$('tabLogin').onclick = () => show('login');
+$('tabJoin').onclick = () => show('join');
+
+$('loginForm').addEventListener('submit', e => { e.preventDefault(); run(e.target, async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $('lEmail').value.trim(), password: $('lPass').value });
+  if (error) return say('loginMsg', friendly(error), true);
+  e.target.reset(); say('loginMsg', '');
+}); });
+$('forgotBtn').onclick = async () => {
+  const email = $('lEmail').value.trim();
+  if (!email) return say('loginMsg', 'Type your email above first, then click this link again.', true);
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here });
+  say('loginMsg', error ? friendly(error) : `If there is an account for ${email}, we sent it a link to reset the password.`, !!error);
+};
+$('joinForm').addEventListener('submit', e => { e.preventDefault(); run(e.target, async () => {
+  const email = $('jEmail').value.trim();
+  const { data, error } = await sb.auth.signUp({ email, password: $('jPass').value,
+    options: { data: { display_name: $('jName').value.trim(), country: $('jCountry').value }, emailRedirectTo: here } });
+  if (error) return say('joinMsg', friendly(error), true);
+  e.target.reset();
+  if (!data.session) say('joinMsg', `Almost done: we sent a link to ${email}. Open it to confirm your account.`);
+}); });
+$('resetForm').addEventListener('submit', e => { e.preventDefault(); run(e.target, async () => {
+  const { error } = await sb.auth.updateUser({ password: $('rPass').value });
+  if (error) return say('resetMsg', friendly(error), true);
+  e.target.reset(); say('resetMsg', 'Password saved. You are logged in.'); recovering = false;
+  setTimeout(draw, 1200);
+}); });
+
+// ---------- logged in ----------
+async function draw() {
+  if (!user) return show(new URLSearchParams(location.search).get('mode') === 'join' ? 'join' : 'login');
+  document.title = 'Your account · RCTopia';
+  $('authBox').classList.add('hide'); $('acctBox').classList.remove('hide');
+  const md = user.user_metadata || {}, name = md.display_name || user.email;
+  $('av').textContent = name.slice(0, 1).toUpperCase();
+  $('hi').textContent = `Hi, ${name.split(' ')[0]}`;
+  $('since').textContent = 'Member since ' + new Date(user.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  $('pName').value = md.display_name || ''; $('pEmail').value = user.email || '';
+  $('pCountry').value = COUNTRIES.includes(md.country) ? md.country : 'Other';
+  drawTrucks();
+  const { data } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  $('adminLink').classList.toggle('hide', !(data && data.role === 'admin'));
+}
+function drawTrucks() {
+  const list = (user.user_metadata && user.user_metadata.interested) || [];
+  $('trucks').innerHTML = list.length
+    ? list.map(id => `<span>${esc((cars.find(c => c.id === id) || {}).name || id)}<button type="button" data-id="${esc(id)}" aria-label="Remove ${esc(id)}">Remove</button></span>`).join('')
+    : '<p class="empty">No trucks yet. Press "Notify me" on any truck in the fleet.</p>';
+  $('trucks').querySelectorAll('button').forEach(b => b.onclick = async () => {
+    const left = list.filter(x => x !== b.dataset.id);
+    const { data, error } = await sb.auth.updateUser({ data: { interested: left } });
+    if (!error) { user = data.user; drawTrucks(); }
+  });
+}
+$('profileForm').addEventListener('submit', e => { e.preventDefault(); run(e.target, async () => {
+  const email = $('pEmail').value.trim(), changes = { data: { display_name: $('pName').value.trim(), country: $('pCountry').value } };
+  if (email.toLowerCase() !== (user.email || '').toLowerCase()) changes.email = email;
+  const { data, error } = await sb.auth.updateUser(changes, { emailRedirectTo: here });
+  if (error) return say('profileMsg', friendly(error), true);
+  user = data.user; draw();
+  say('profileMsg', changes.email ? `Saved. We sent a link to ${email}: open it to finish changing your email.` : 'Saved.');
+}); });
+$('passForm').addEventListener('submit', e => { e.preventDefault(); run(e.target, async () => {
+  const { error } = await sb.auth.updateUser({ password: $('nPass').value });
+  if (error) return say('passMsg', friendly(error), true);
+  e.target.reset(); say('passMsg', 'Password changed.');
+}); });
+$('logoutBtn').onclick = async () => { await sb.auth.signOut(); };
+
+// ---------- start ----------
+if (!sb) {
+  $('notReady').classList.remove('hide'); show(new URLSearchParams(location.search).get('mode') === 'join' ? 'join' : 'login');
+  document.querySelectorAll('#authBox .go, #forgotBtn').forEach(b => b.disabled = true);
+} else {
+  sb.from('cars').select('id,name').then(({ data }) => { if (data) { cars = data; if (user) drawTrucks(); } });
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY') { recovering = true; user = session.user; return show('reset'); }
+    user = session ? session.user : null;
+    if (!recovering || ev === 'SIGNED_OUT') { recovering = false; setTimeout(draw); }
+  });
+}
+}
+</script>
+</body>
+</html>

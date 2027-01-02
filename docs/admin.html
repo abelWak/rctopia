@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · RCTopia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6ede0,#15110e);--card:light-dark(#fffaf3,#211a16);--ink:light-dark(#2a1812,#f4ebe1);--mut:light-dark(#6e5a4e,#b9a697);--line:light-dark(#e2d2bc,#35291f);--rock:#b4532a;--lime:#c8f03c;--limeInk:#1d2608;--ok:light-dark(#2f7a3a,#8fdc8f);--bad:light-dark(#b42318,#ff8a7a);--bar:light-dark(#b4532a,#d9794c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+h1,h2,.logo{font-family:"Barlow Condensed",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+a{color:inherit}
+button,input,select,textarea{font:inherit}
+button{min-height:40px;border-radius:10px;border:0;padding:0 14px;font-weight:600;cursor:pointer;background:var(--lime);color:var(--limeInk)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.danger{background:transparent;color:var(--bad);border:1px solid currentColor}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.nav .in{max-width:1240px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+.logo{font-size:28px;text-decoration:none}.logo b{color:var(--rock)}
+.badge{font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--bg)}
+.tabs{display:flex;gap:4px;flex:1;overflow-x:auto}
+.tabs button{background:transparent;color:var(--mut);min-height:36px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.who{color:var(--mut);font-size:14px;white-space:nowrap}
+main{max-width:1240px;margin:0 auto;padding:24px 20px 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.gate{max-width:480px;margin:40px auto;text-align:center}
+.gate p{color:var(--mut)}
+h1{font-size:34px;margin-bottom:4px}h2{font-size:22px;margin-bottom:10px}
+.sub{color:var(--mut);margin:0 0 18px}
+.hide{display:none!important}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.stat b{display:block;font:700 38px/1 "Barlow Condensed",sans-serif;margin-top:6px}
+.stat span{color:var(--mut);font-size:14px}
+.goal{margin-bottom:14px}
+.goal .track{height:14px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:10px 0 6px}
+.goal .track i{display:block;height:100%;background:var(--lime)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.bars{display:grid;gap:8px}
+.bars .r{display:grid;grid-template-columns:130px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
+.bars .r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .t{height:10px;border-radius:99px;background:var(--bg);overflow:hidden}
+.bars .t i{display:block;height:100%;background:var(--bar);border-radius:99px}
+.bars .r span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input{flex:1 1 240px}
+input,select,textarea{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{padding:8px 12px;min-height:64px;resize:vertical}
+input[type=color]{padding:2px;width:52px}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--rock)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);background:var(--card);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.tag.admin{background:var(--lime);color:var(--limeInk);border-color:transparent}
+.tag.warn{color:var(--bad)}
+.items{display:grid;gap:12px}
+.item{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:start}
+.item .sw{width:56px;height:56px;border-radius:12px}
+.item .meta{color:var(--mut);font-size:14px}
+.item .acts{display:flex;gap:8px}
+.edit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);grid-column:1/-1}
+.edit label{font-size:13px;font-weight:600;display:grid;gap:4px}
+.edit .wide{grid-column:span 2}.edit .full{grid-column:1/-1}
+.edit .row{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.edit .chk{display:flex;gap:8px;align-items:center}
+.msg{min-height:22px;font-size:14px;color:var(--ok);margin:0}.msg.err{color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:500;z-index:10}
+.empty{color:var(--mut);padding:18px;text-align:center}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.edit{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.tabs{order:3;flex:1 0 100%;padding-bottom:8px}.who{margin-left:auto}}
+@media(max-width:560px){.edit{grid-template-columns:minmax(0,1fr)}.edit .wide{grid-column:auto}.item{grid-template-columns:40px minmax(0,1fr)}.item .sw{width:40px;height:40px}.item .acts{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="in">
+  <a class="logo" href="./">RC<b>Topia</b></a><span class="badge">Admin</span>
+  <div class="tabs hide" role="tablist" id="tabs">
+    <button type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button type="button" role="tab" data-tab="members" aria-selected="false">Members</button>
+    <button type="button" role="tab" data-tab="fleet" aria-selected="false">Fleet</button>
+    <button type="button" role="tab" data-tab="videos" aria-selected="false">Videos</button>
+  </div>
+  <span class="who hide" id="who"></span>
+</div></nav>
+
+<main>
+  <section class="card gate hide" id="gate">
+    <h1 id="gateTitle">Admins only</h1>
+    <p id="gateText"></p>
+    <a href="account.html" id="gateLink"><button type="button">Log in</button></a>
+  </section>
+
+  <section id="overview" class="hide">
+    <h1>Overview</h1>
+    <p class="sub">Who is signing up, where from, and which trucks they want.</p>
+    <div class="stats">
+      <div class="card stat"><span>Members</span><b id="sTotal">0</b></div>
+      <div class="card stat"><span>Joined in the last 7 days</span><b id="sWeek">0</b></div>
+      <div class="card stat"><span>Confirmed their email</span><b id="sConf">0</b></div>
+      <div class="card stat"><span>Countries</span><b id="sCountries">0</b></div>
+    </div>
+    <div class="card goal">
+      <h2>Goal: 500 members before the pilot</h2>
+      <div class="track"><i id="goalBar" style="width:0"></i></div>
+      <span class="sub" id="goalText"></span>
+    </div>
+    <div class="two">
+      <div class="card"><h2>Sign-ups per week</h2><div class="bars" id="weeks"></div></div>
+      <div class="card"><h2>Top countries</h2><div class="bars" id="countries"></div></div>
+      <div class="card" style="grid-column:1/-1"><h2>Most wanted trucks</h2><p class="sub">Members who pressed "Notify me" on each truck.</p><div class="bars" id="wanted"></div></div>
+    </div>
+  </section>
+
+  <section id="members" class="hide">
+    <h1>Members</h1>
+    <p class="sub" id="memCount"></p>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search by name, email or country" aria-label="Search members">
+      <button class="ghost" type="button" id="csvBtn">Download as spreadsheet (CSV)</button>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Country</th><th>Joined</th><th>Last log-in</th><th>Trucks wanted</th><th>Access</th></tr></thead>
+      <tbody id="memRows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="fleet" class="hide">
+    <h1>Fleet</h1>
+    <p class="sub">The trucks shown on the website. Changes appear on the site straight away.</p>
+    <div class="tools"><button type="button" id="addCar">Add a truck</button></div>
+    <div class="items" id="carList"></div>
+  </section>
+
+  <section id="videos" class="hide">
+    <h1>Videos</h1>
+    <p class="sub">The recorded runs on the website. Paste a YouTube link, or a link to an .mp4 file.</p>
+    <div class="tools"><button type="button" id="addVid">Add a video</button></div>
+    <div class="items" id="vidList"></div>
+  </section>
+</main>
+<div class="toast hide" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cfg = window.RCTOPIA || {};
+const sb = cfg.supabaseUrl && cfg.supabaseKey && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+const STATUS = { soon: 'Opening soon', live: 'Live: drivable now', repair: 'In the pit (repairs)', hidden: 'Hidden from the site' };
+const GOAL = 500;
+let me = null, members = [], cars = [], vids = [], openEdit = null;
+
+const day = d => d ? new Date(d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+let toastT = 0;
+function toast(t, bad) { const el = $('toast'); el.textContent = t; el.style.background = bad ? 'var(--bad)' : ''; el.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hide'), 2600); }
+function problem(error) {
+  const m = String(error && error.message || error);
+  if (/duplicate key/i.test(m)) return 'There is already a truck with that short name.';
+  if (/_id_check/.test(m)) return 'The short name can only use lowercase letters, numbers and dashes.';
+  if (/src_check|poster_check/.test(m)) return 'Links must start with https://';
+  if (/name_check|title_check/.test(m)) return 'Please fill in the name.';
+  if (/own admin/i.test(m)) return 'You cannot remove your own admin access.';
+  if (/JWT|permission|row-level/i.test(m)) return 'You are not allowed to do that. Try logging in again.';
+  return 'That did not save. Please try again.';
+}
+
+// ---------- gate ----------
+function gate(title, text, link) {
+  $('gate').classList.remove('hide'); $('gateTitle').textContent = title; $('gateText').textContent = text;
+  $('gateLink').classList.toggle('hide', !link);
+  ['tabs', 'who'].forEach(i => $(i).classList.add('hide'));
+  ['overview', 'members', 'fleet', 'videos'].forEach(i => $(i).classList.add('hide'));
+}
+async function start(session) {
+  if (!session) return gate('Admins only', 'Log in with an admin account to manage RCTopia.', true);
+  const { data, error } = await sb.from('profiles').select('role,display_name,email').eq('id', session.user.id).maybeSingle();
+  if (error) return gate('Database not set up', 'Run sql/setup.sql in the Supabase SQL Editor, then reload this page.', false);
+  if (!data || data.role !== 'admin') return gate('Admins only', `You're logged in as ${session.user.email}, which isn't an admin account.`, false);
+  me = { id: session.user.id, email: session.user.email };
+  $('gate').classList.add('hide'); $('tabs').classList.remove('hide'); $('who').classList.remove('hide');
+  $('who').innerHTML = `${esc(data.display_name || data.email)} · <a href="account.html">Account</a>`;
+  await Promise.all([loadMembers(), loadCars(), loadVids()]);
+  tab(location.hash.slice(1) || 'overview');
+}
+function tab(name) {
+  if (!['overview', 'members', 'fleet', 'videos'].includes(name)) name = 'overview';
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  ['overview', 'members', 'fleet', 'videos'].forEach(i => $(i).classList.toggle('hide', i !== name));
+  history.replaceState(null, '', '#' + name);
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+// ---------- overview ----------
+function bars(el, rows, empty) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  el.innerHTML = rows.length ? rows.map(([k, v]) => `<div class="r"><span title="${esc(k)}">${esc(k)}</span><span class="t"><i style="width:${(v / max * 100).toFixed(1)}%"></i></span><span>${v}</span></div>`).join('')
+    : `<p class="empty">${empty}</p>`;
+}
+function drawOverview() {
+  const n = members.length, week = Date.now() - 7 * 864e5;
+  $('sTotal').textContent = n;
+  $('sWeek').textContent = members.filter(m => new Date(m.created_at) > week).length;
+  $('sConf').textContent = members.filter(m => m.confirmed).length;
+  const byC = {}; members.forEach(m => { const c = m.country || 'Not given'; byC[c] = (byC[c] || 0) + 1; });
+  $('sCountries').textContent = Object.keys(byC).filter(c => c !== 'Not given').length;
+  $('goalBar').style.width = Math.min(100, n / GOAL * 100) + '%';
+  $('goalText').textContent = n >= GOAL ? `Goal reached: ${n} members.` : `${n} of ${GOAL} (${Math.round(n / GOAL * 100)}%). ${GOAL - n} to go.`;
+  bars($('countries'), Object.entries(byC).sort((a, b) => b[1] - a[1]).slice(0, 8), 'No members yet.');
+  const weeks = [];                                   // last 8 weeks, oldest first
+  for (let i = 7; i >= 0; i--) {
+    const end = Date.now() - i * 7 * 864e5, beg = end - 7 * 864e5;
+    weeks.push([i === 0 ? 'This week' : new Date(beg).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+      members.filter(m => { const t = +new Date(m.created_at); return t > beg && t <= end; }).length]);
+  }
+  bars($('weeks'), weeks, '');
+  const want = {}; members.forEach(m => (m.interested || []).forEach(id => { want[id] = (want[id] || 0) + 1; }));
+  const name = id => (cars.find(c => c.id === id) || {}).name || id;
+  bars($('wanted'), Object.entries(want).sort((a, b) => b[1] - a[1]).map(([id, v]) => [name(id), v]), 'Nobody has picked a truck yet.');
+}
+
+// ---------- members ----------
+async function loadMembers() {
+  const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false });
+  if (error) return toast(problem(error), true);
+  members = data; drawMembers(); drawOverview();
+}
+function shown() {
+  const q = $('q').value.trim().toLowerCase();
+  return q ? members.filter(m => [m.display_name, m.email, m.country].some(v => (v || '').toLowerCase().includes(q))) : members;
+}
+function drawMembers() {
+  const list = shown(), name = id => (cars.find(c => c.id === id) || {}).name || id;
+  $('memCount').textContent = `${members.length} member${members.length === 1 ? '' : 's'}` + (list.length !== members.length ? `, ${list.length} shown` : '');
+  $('memRows').innerHTML = list.length ? list.map(m => `<tr>
+    <td>${esc(m.display_name || '—')}</td>
+    <td>${esc(m.email)}${m.confirmed ? '' : ' <span class="tag warn" title="Has not opened the confirmation email yet">Not confirmed</span>'}</td>
+    <td>${esc(m.country || '—')}</td><td class="num">${day(m.created_at)}</td><td class="num">${day(m.last_sign_in)}</td>
+    <td>${esc((m.interested || []).map(name).join(', ') || '—')}</td>
+    <td>${m.role === 'admin' ? '<span class="tag admin">Admin</span> ' : ''}${m.id === me.id ? '<span class="tag">You</span>'
+      : `<button class="ghost" type="button" data-role="${esc(m.id)}">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>`}</td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">No members match.</td></tr>';
+  $('memRows').querySelectorAll('[data-role]').forEach(b => b.onclick = async () => {
+    const m = members.find(x => x.id === b.dataset.role), to = m.role === 'admin' ? 'member' : 'admin';
+    if (!confirm(to === 'admin' ? `Make ${m.email} an admin? They'll be able to see every member and change the website.` : `Remove admin access from ${m.email}?`)) return;
+    const { error } = await sb.from('profiles').update({ role: to }).eq('id', m.id);
+    if (error) return toast(problem(error), true);
+    m.role = to; drawMembers(); toast('Saved.');
+  });
+}
+$('q').oninput = drawMembers;
+$('csvBtn').onclick = () => {
+  const name = id => (cars.find(c => c.id === id) || {}).name || id;
+  const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  const rows = [['Name', 'Email', 'Country', 'Joined', 'Last log-in', 'Confirmed', 'Trucks wanted', 'Access']]
+    .concat(shown().map(m => [m.display_name, m.email, m.country, (m.created_at || '').slice(0, 10), (m.last_sign_in || '').slice(0, 10), m.confirmed ? 'yes' : 'no', (m.interested || []).map(name).join('; '), m.role]));
+  const blob = new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `rctopia-members-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// ---------- fleet ----------
+async function loadCars() {
+  const { data, error } = await sb.from('cars').select('*').order('sort').order('name');
+  if (error) return toast(problem(error), true);
+  cars = data; drawCars();
+}
+function carForm(c) {
+  const opt = (v, l, cur) => `<option value="${v}"${v === cur ? ' selected' : ''}>${l}</option>`;
+  return `<form class="edit" data-form="car">
+    <label>Name<input name="name" required maxlength="40" value="${esc(c.name)}"></label>
+    <label>Short name (for links)<input name="id" required pattern="[a-z0-9\\-]{1,40}" value="${esc(c.id)}" ${c.isNew ? '' : 'readonly title="Cannot be changed after the truck is added"'}></label>
+    <label>Where on the course<input name="zone" maxlength="40" value="${esc(c.zone)}"></label>
+    <label>Status<select name="status">${Object.entries(STATUS).map(([k, l]) => opt(k, l, c.status)).join('')}</select></label>
+    <label class="full">Description<textarea name="blurb" maxlength="400">${esc(c.blurb)}</textarea></label>
+    <label class="wide">Features (separate with commas)<input name="specs" value="${esc((c.specs || []).join(', '))}"></label>
+    <label>Type<select name="type">${opt('crawl', 'Crawler', c.type)}${opt('race', 'Racer', c.type)}</select></label>
+    <label>Colour and order<span style="display:flex;gap:8px"><input type="color" name="color" value="${esc(c.color)}"><input type="number" name="sort" value="${c.sort}" title="Lower numbers show first" aria-label="Order"></span></label>
+    <label class="chk full"><input type="checkbox" name="sample"${c.sample ? ' checked' : ''}> Sample truck (shows a "sample" note on the site until you have the real one)</label>
+    <div class="row"><button type="submit">Save</button><button class="ghost" type="button" data-cancel>Cancel</button><span class="grow" style="flex:1"></span>${c.isNew ? '' : '<button class="danger" type="button" data-del>Delete truck</button>'}<p class="msg" data-msg></p></div>
+  </form>`;
+}
+function drawCars() {
+  const list = openEdit && openEdit.kind === 'car' && openEdit.isNew ? [openEdit.row, ...cars] : cars;
+  $('carList').innerHTML = list.length ? list.map((c, i) => {
+    const editing = openEdit && openEdit.kind === 'car' && openEdit.row === c;
+    return `<div class="card item" data-i="${i}"><span class="sw" style="background:${esc(c.color)}"></span>
+      <div><h2 style="margin:0">${esc(c.name || 'New truck')}</h2><div class="meta">${esc(c.zone || '—')} · ${esc(STATUS[c.status] || c.status)}${c.sample ? ' · Sample' : ''}</div></div>
+      <div class="acts">${editing ? '' : '<button class="ghost" type="button" data-edit>Edit</button>'}</div>
+      ${editing ? carForm(c) : ''}</div>`;
+  }).join('') : '<p class="empty card">No trucks yet. Add your first one.</p>';
+  wire($('carList'), list, 'car');
+  drawOverview();
+}
+$('addCar').onclick = () => { openEdit = { kind: 'car', isNew: true, row: { isNew: true, id: '', name: '', zone: '', status: 'soon', type: 'crawl', color: '#b4532a', blurb: '', specs: ['1:10 scale', '4-wheel drive'], sample: false, sort: (cars.length + 1) * 10 } }; drawCars(); };
+
+// ---------- videos ----------
+async function loadVids() {
+  const { data, error } = await sb.from('videos').select('*').order('sort').order('title');
+  if (error) return toast(problem(error), true);
+  vids = data; drawVids();
+}
+function vidForm(v) {
+  return `<form class="edit" data-form="vid">
+    <label class="wide">Title<input name="title" required maxlength="120" value="${esc(v.title)}"></label>
+    <label>Truck<input name="car" maxlength="40" value="${esc(v.car)}" list="carNames"></label>
+    <label>Length (e.g. 2:45)<input name="length" maxlength="10" value="${esc(v.length)}"></label>
+    <label class="full">Video link (YouTube or .mp4, starting with https://)<input name="src" type="url" value="${esc(v.src)}" placeholder="https://youtu.be/…"></label>
+    <label class="wide">Picture link (optional)<input name="poster" type="url" value="${esc(v.poster)}" placeholder="https://…"></label>
+    <label>Order<input type="number" name="sort" value="${v.sort}" title="Lower numbers show first"></label>
+    <label class="chk"><input type="checkbox" name="published"${v.published ? ' checked' : ''}> Show on the site</label>
+    <div class="row"><button type="submit">Save</button><button class="ghost" type="button" data-cancel>Cancel</button><span style="flex:1"></span>${v.isNew ? '' : '<button class="danger" type="button" data-del>Delete video</button>'}<p class="msg" data-msg></p></div>
+  </form><datalist id="carNames">${cars.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist>`;
+}
+function drawVids() {
+  const list = openEdit && openEdit.kind === 'vid' && openEdit.isNew ? [openEdit.row, ...vids] : vids;
+  $('vidList').innerHTML = list.length ? list.map((v, i) => {
+    const editing = openEdit && openEdit.kind === 'vid' && openEdit.row === v;
+    return `<div class="card item" data-i="${i}"><span class="sw" style="background:${v.src ? 'var(--rock)' : 'var(--line)'}"></span>
+      <div><h2 style="margin:0">${esc(v.title || 'New video')}</h2><div class="meta">${esc(v.car || '—')} · ${v.src ? 'Has a video' : 'No video link yet (shows "Coming soon")'}${v.published ? '' : ' · Hidden'}</div></div>
+      <div class="acts">${editing ? '' : '<button class="ghost" type="button" data-edit>Edit</button>'}</div>
+      ${editing ? vidForm(v) : ''}</div>`;
+  }).join('') : '<p class="empty card">No videos yet.</p>';
+  wire($('vidList'), list, 'vid');
+}
+$('addVid').onclick = () => { openEdit = { kind: 'vid', isNew: true, row: { isNew: true, title: '', car: '', length: '', src: '', poster: '', published: true, sort: (vids.length + 1) * 10 } }; drawVids(); };
+
+// ---------- shared editing ----------
+function redraw(kind) { kind === 'car' ? drawCars() : drawVids(); }
+function wire(box, list, kind) {
+  box.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    const prev = openEdit && openEdit.kind; openEdit = { kind, row: list[+b.closest('.item').dataset.i] };
+    if (prev && prev !== kind) redraw(prev); redraw(kind);
+    const f = box.querySelector('form input'); if (f) f.focus();
+  });
+  const form = box.querySelector('form'); if (!form) return;
+  const row = openEdit.row, msg = form.querySelector('[data-msg]');
+  form.querySelector('[data-cancel]').onclick = () => { openEdit = null; redraw(kind); };
+  const del = form.querySelector('[data-del]');
+  if (del) del.onclick = async () => {
+    if (!confirm(`Delete "${row.name || row.title}"? This can't be undone.`)) return;
+    const q = kind === 'car' ? sb.from('cars').delete().eq('id', row.id) : sb.from('videos').delete().eq('id', row.id);
+    const { error } = await q;
+    if (error) { msg.textContent = problem(error); msg.className = 'msg err'; return; }
+    openEdit = null; toast('Deleted.'); kind === 'car' ? loadCars() : loadVids();
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(form));
+    const rec = kind === 'car'
+      ? { id: f.id.trim().toLowerCase(), name: f.name.trim(), zone: f.zone.trim(), status: f.status, type: f.type, color: f.color, blurb: f.blurb.trim(),
+          specs: f.specs.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8), sample: !!f.sample, sort: parseInt(f.sort, 10) || 100, updated_at: new Date().toISOString() }
+      : { title: f.title.trim(), car: f.car.trim(), length: f.length.trim(), src: f.src.trim(), poster: f.poster.trim(), published: !!f.published, sort: parseInt(f.sort, 10) || 100, updated_at: new Date().toISOString() };
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true;
+    const table = kind === 'car' ? 'cars' : 'videos';
+    const { error } = row.isNew ? await sb.from(table).insert(rec) : await sb.from(table).update(rec).eq('id', row.id);
+    btn.disabled = false;
+    if (error) { msg.textContent = problem(error); msg.className = 'msg err'; return; }
+    openEdit = null; toast('Saved. It\'s on the site now.'); kind === 'car' ? loadCars() : loadVids();
+  };
+}
+
+// ---------- start ----------
+if (!sb) gate('Not connected yet', 'Add your Supabase details to config.js first (see the README).', false);
+else {
+  let last;
+  sb.auth.onAuthStateChange((ev, session) => {
+    const id = session ? session.user.id : null;
+    if (id === last && ev !== 'SIGNED_OUT') return; last = id;
+    setTimeout(() => start(session));
+  });
+}
+}
+</script>
+</body>
+</html>

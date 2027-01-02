@@ -138,6 +138,8 @@ dialog.sheet{border:0;border-radius:20px;padding:0;width:min(440px,94vw);backgro
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
 input,select{width:100%;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
 .sheet .go{width:100%;margin-top:18px;background:var(--lime);color:var(--limeInk);min-height:48px}
+.sheet a.go{display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:600;text-decoration:none}
+.sheet .go.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:10px}
 .sheet .link{background:none;color:var(--rock);padding:0;min-height:36px;font-weight:500}
 .msg{min-height:22px;margin:12px 0 0;font-size:14px}
 .msg.err{color:var(--bad)}
@@ -269,7 +271,9 @@ input,select{width:100%;min-height:46px;padding:0 14px;border-radius:12px;border
     <h2 id="acctTitle">Your account</h2>
     <p class="sub">Live driving opens soon. We'll email you first.</p>
     <dl><dt>Name</dt><dd id="aName"></dd><dt>Email</dt><dd id="aEmail"></dd><dt>Country</dt><dd id="aCountry"></dd><dt>Notify me</dt><dd id="aCars"></dd></dl>
-    <button class="go" type="button" id="logoutBtn">Log out</button>
+    <a class="go" href="account.html" id="manageLink">Manage your account</a>
+    <a class="go ghost hide" href="admin.html" id="adminLink">Open admin</a>
+    <button class="go ghost" type="button" id="logoutBtn">Log out</button>
   </div>
 </dialog>
 
@@ -420,7 +424,7 @@ function drawCars() {
     const on = interested().includes(c.id);
     return `<article class="car"><div class="art">${truckSVG(esc(c.color))}</div><div class="body"><span class="zone">${esc(c.zone)}</span><h3>${esc(c.name)}</h3>
       <p>${esc(c.blurb)}</p><div class="specs">${(c.specs || []).map(s => `<span>${esc(s)}</span>`).join('')}</div>
-      <div class="row"><span class="status">Opening soon</span><button type="button" class="${on ? 'on' : ''}" data-car="${esc(c.id)}">${on ? 'On your list' : 'Notify me'}</button></div></div></article>`;
+      <div class="row"><span class="status">${{ live: 'Drivable now', repair: 'In the pit for repairs' }[c.status] || 'Opening soon'}</span><button type="button" class="${on ? 'on' : ''}" data-car="${esc(c.id)}">${on ? 'On your list' : 'Notify me'}</button></div></div></article>`;
   }).join('') + (filter !== 'crawl' ? racer : '');
   $('sampleNote').classList.toggle('hide', !cars.some(c => c.sample));
   $('cars').querySelectorAll('[data-car]').forEach(b => b.onclick = () => toggleCar(b.dataset.car));
@@ -458,9 +462,11 @@ function play(v) {
 }
 $('player').addEventListener('close', () => { $('playerBody').innerHTML = ''; });
 
-Promise.all([
-  fetch('cars.json').then(r => r.json()).catch(() => []),
-  fetch('videos.json').then(r => r.json()).catch(() => []),
+// the fleet and videos come from the database once it's set up (edited on the admin page), otherwise from the JSON files
+const fromDb = (table, order) => sb ? sb.from(table).select('*').order(order).then(({ data, error }) => { if (error || !Array.isArray(data)) throw error; return data; }) : Promise.reject();
+const load = () => Promise.all([
+  fromDb('cars', 'sort').catch(() => fetch('cars.json').then(r => r.json())).catch(() => []),
+  fromDb('videos', 'sort').catch(() => fetch('videos.json').then(r => r.json())).catch(() => []),
 ]).then(([c, v]) => {
   cars = c.length ? c : [{ id: 'boulder', name: 'Boulder', type: 'crawl', color: '#d9502e', zone: 'Rock garden', sample: true, blurb: 'Our steadiest climber.', specs: ['1:10 scale', '4-wheel drive'] }];
   drawCars();
@@ -470,6 +476,7 @@ Promise.all([
 // ---------------- accounts (Supabase) ----------------
 const cfg = window.RCTOPIA || {};
 if (cfg.supabaseUrl && cfg.supabaseKey && window.supabase) sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+load();
 const notReady = 'Accounts open very soon. Please check back in a few days.';
 
 function openAuth(which) {
@@ -553,6 +560,7 @@ function drawAuth() {
       const picks = (md.interested || []).map(id => (cars.find(c => c.id === id) || {}).name).filter(Boolean);
       $('aCars').textContent = picks.length ? picks.join(', ') : 'No trucks yet';
       $('acctDlg').showModal();
+      sb.from('profiles').select('role').eq('id', user.id).maybeSingle().then(({ data }) => $('adminLink').classList.toggle('hide', !(data && data.role === 'admin')));
     };
   }
   drawCars();
